@@ -245,6 +245,30 @@ export function drawBoxes(canvas: HTMLCanvasElement, video: HTMLVideoElement, li
   }
 }
 
+// Detection overlay (0.1.2, Settings → Advanced or the camera view's button): the numbers behind the boxes, so you can
+// check accuracy yourself. English only, like the Debug tab. Numbers only; nothing is stored.
+export function DetectOverlay({ live, s }: { live: Live | null; s: Settings }) {
+  if (!live) return <div className="det-overlay">waiting for the camera…</div>;
+  const { signals: g, status: st, frame } = live;
+  const person = Math.max(0, ...frame.boxes.filter((b) => b.label === 'person').map((b) => b.score));
+  const rows: [string, string, boolean?][] = [
+    ['State', st.state, st.state !== 'FOCUSED'],
+    ['Phone score', `${f2(g.phone)} (alarm ≥ ${f2(s.phoneEnter)}, ${f1(st.held.phone)} s of ${s.phoneSec} s)`, g.phone >= s.phoneEnter],
+    ['Phone at ear', `${g.call ? 'yes' : 'no'} (${f1(st.held.call)} s of ${s.callSec} s)`, g.call],
+    ['Hands', `${frame.hands.length}${g.held !== 'unknown' ? ` · holding: ${KIND_TEXT[g.held]}` : ''}`],
+    ['Face', frame.face ? `seen · head ${f1(live.features.pitch ?? null)}°` : 'not seen'],
+    ['Person', `${f2(person)} (counts ≥ ${f2(s.personScore)})`],
+    ['Eyes closed', `${f1(st.held.eyes)} s of ${s.sleepySec} s`, st.held.eyes > 0],
+    ['Head down, no face', `${f1(st.held.headDown)} s of ${s.headDownSec} s`, st.held.headDown > 0],
+    ['Leaning back', `${f1(st.held.leanBack)} s of ${s.leanBackSec} s (head ≤ ${s.leanPitch}°)`, st.held.leanBack > 0],
+  ];
+  return (
+    <dl className="det-overlay" aria-label="Detection overlay">
+      {rows.map(([k, v, hot]) => <div key={k} className={hot ? 'hot' : ''}><dt>{k}</dt><dd>{v}</dd></div>)}
+    </dl>
+  );
+}
+
 export function useBoxes(live: Live | null, video: React.RefObject<HTMLVideoElement | null>, s: Settings) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {

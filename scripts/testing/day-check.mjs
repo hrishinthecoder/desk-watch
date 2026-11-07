@@ -16,7 +16,7 @@ const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const items = (col) => p.ev(`return [...document.querySelectorAll('.day-col[aria-label="${col}"] .day-item')].map((i) => i.querySelector('b').textContent + ' | ' + i.querySelector('small').textContent)`);
 
 // Something scheduled today: a weekly block for today's weekday and a task at 19:30 with 2 pomodoros.
-await p.ev(`return await window.deskwatch.saveRoutine({ day: ${now.getDay()}, start_min: 1200, length_min: 90, task_id: null, camera_mode: 1, screen_mode: 0, block_set_id: null })`);
+await p.ev(`return await window.deskwatch.saveRoutine({ day: ${now.getDay()}, start_min: 1290, length_min: 90, task_id: null, camera_mode: 1, screen_mode: 0, block_set_id: null })`);
 await p.ev(`return await window.deskwatch.saveTask({ title: 'Past papers', notes: '', subtasks: [], due: '${key(now)}', due_min: 1170, repeat: 'none', priority: 2, est_min: 50, status: 'todo', subject_id: null })`);
 const today = await p.ev(`const d = new Date(); d.setHours(0, 0, 0, 0); return (await window.deskwatch.range(d.getTime(), Date.now() + 1)).sessions.length`);
 
@@ -25,8 +25,9 @@ await p.click('Day', '[aria-label="View"] button');
 await sleep(600);
 const sched = await items('Scheduled'), done = await items('Done');
 // (seed.mjs also has weekly blocks on some weekdays, so other items may be there too: look for the two added here.)
-const iPaper = sched.findIndex((x) => x.startsWith('Past papers | 19:30 · 2 pomodoros · 50 min')), iBlock = sched.findIndex((x) => x.startsWith('Study block | 20:00–21:30 · weekly block'));
-ok('Scheduled: the weekly block and the task with a time, in time order', iPaper >= 0 && iBlock === iPaper + 1, sched);
+const iPaper = sched.findIndex((x) => x.startsWith('Past papers | 19:30 · 2 pomodoros · 50 min')), iBlock = sched.findIndex((x) => x.startsWith('Study block | 21:30–23:00 · weekly block'));
+// 21:30, not 20:00: seed.mjs has its own Saturday block at 20:00, and a clash is refused (failed on Saturday 2026-11-07).
+ok('Scheduled: the weekly block and the task with a time, in time order', iPaper >= 0 && iBlock > iPaper, sched);
 if (today === 0) console.log("SKIP today's sessions: seed.mjs has no room for them just after midnight (before about 01:10)");
 else {
   ok("Done: today's sessions with their focused minutes", done.length === today && done.every((x) => /min focused|running/.test(x)), [today, done]);

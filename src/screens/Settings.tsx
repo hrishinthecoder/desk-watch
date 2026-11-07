@@ -33,6 +33,11 @@ const THRESHOLDS: [keyof Config, string][] = [
   ['earBoxReach', tk('Phone call: phone distance to ear (face widths)')],
   ['earSide', tk('Phone call: hand must be this far out past the ear (face widths)')],
   ['callBoxMin', tk('Phone call: phone evidence needed at the hand (0 = hand at ear is enough)')],
+  ['callNeedsBox', tk('Phone call: only with a phone seen at the ear (a hand on the ear alone never counts)')],
+  ['phoneSmoothSec', tk('Phone: average the phone score over this many seconds (0 = off)')],
+  ['sleepyGapSec', tk('Sleepy: eyes seen open for less than this many seconds keep the count going (0 = off)')],
+  ['leanBackSec', tk('Sleepy: leaning back, head tilted up, seconds before the alarm')],
+  ['leanPitch', tk('Sleepy: leaning back means the head is tilted up at least this far (degrees, minus = up)')],
   ['downSec', tk('Looking down: seconds before the alarm')],
   ['pitchMargin', tk('Looking down: degrees beyond your reading angle')],
   ['defaultPitchLimit', tk('Looking down: angle used until you calibrate (degrees)')],
@@ -53,7 +58,10 @@ const THRESHOLDS: [keyof Config, string][] = [
   ['checksPerSec', tk('Checks per second')],
 ];
 const THEME_TEXT: [Theme, string][] = [['system', tk('Same as Windows')], ['light', tk('Light')], ['dark', tk('Dark')]];
-const POWER_TEXT: [string, string][] = [['auto', tk('Auto')], ['full', tk('Full')], ['low', tk('Low power')]];
+// The thresholds most worth changing, shown first (0.1.2).
+const MAIN: (keyof Config)[] = ['phoneEnter', 'phoneSec', 'phoneSmoothSec', 'callNeedsBox', 'callSec', 'awaySec', 'sleepySec', 'headDownSec', 'leanBackSec'];
+const DENSITY_TEXT: [string, string][] = [['compact', tk('Compact')], ['comfortable', tk('Comfortable')]];
+const POWER_TEXT: [string, string][] =[['auto', tk('Auto')], ['full', tk('Full')], ['low', tk('Low power')]];
 
 export function CameraSelect({ settings, setSettings }: Pick<Props, 'settings' | 'setSettings'>) {
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
@@ -69,7 +77,7 @@ export function CameraSelect({ settings, setSettings }: Pick<Props, 'settings' |
 }
 
 // The section list on the left (Night Desk Settings board): each button scrolls to its section.
-const SECTIONS: [string, string][] = [['app', tk('App')], ['sessions', tk('Sessions')], ['alarm', tk('Alarm')], ['pomodoro', tk('Pomodoro')], ['data', tk('Your data')], ['advanced', tk('Advanced')]];
+const SECTIONS: [string, string][] = [['app', tk('App')], ['sessions', tk('Sessions')], ['alarm', tk('Alarm')], ['pomodoro', tk('Pomodoro')], ['data', tk('Data & privacy')], ['advanced', tk('Advanced')]];
 function jump(key: string) {
   const el = document.getElementById(`set-${key}`);
   if (el instanceof HTMLDetailsElement) el.open = true;
@@ -85,7 +93,7 @@ export function SettingsScreen({ settings, setSettings, sessionActive, onDataCha
   const set = <K extends keyof Config>(k: K, v: Config[K]) => setSettings({ ...settings, [k]: v });
   const num = (k: keyof Config) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = Number(e.target.value);
-    if (e.target.value !== '' && Number.isFinite(v) && (v >= 0 || k === 'lapMargin')) set(k, v as never);
+    if (e.target.value !== '' && Number.isFinite(v) && (v >= 0 || k === 'lapMargin' || k === 'leanPitch')) set(k, v as never);
   };
   const saved = (p: string | null) => setMsg(p ? t('Saved to {path}', { path: p }) : '');
 
@@ -128,6 +136,14 @@ export function SettingsScreen({ settings, setSettings, sessionActive, onDataCha
             <small className="muted">{t('Used by the Planner’s week and History’s “This week”.')}</small>
           </div>
           <div className="field-block">
+            <span>{t('Task rows')}</span>
+            <div className="cards compact" role="radiogroup" aria-label={t('Task rows')}>
+              {DENSITY_TEXT.map(([k, label]) => (
+                <button key={k} role="radio" aria-checked={(settings.density === 'comfortable' ? 'comfortable' : 'compact') === k} className="card" onClick={() => set('density', k)}><b>{t(label)}</b></button>
+              ))}
+            </div>
+          </div>
+          <div className="field-block">
             <span>{t('Theme')}</span>
             <div className="cards compact" role="radiogroup" aria-label={t('Theme')}>
               {THEME_TEXT.map(([k, label]) => (
@@ -147,13 +163,17 @@ export function SettingsScreen({ settings, setSettings, sessionActive, onDataCha
           <label className="check"><input type="checkbox" checked={settings.strictMode} onChange={(e) => set('strictMode', e.target.checked)} />
             {t('Strict mode')} <small>{t('ending a session early needs a typed sentence')}</small></label>
           <label className="check"><input type="checkbox" checked={settings.sleepyAlarm} onChange={(e) => set('sleepyAlarm', e.target.checked)} />
-            {t('Sleepy alarm')} <small>{t('eyes closed {eyes} s, or head down on the desk {head} s (times in Advanced)', { eyes: settings.sleepySec, head: settings.headDownSec })}</small></label>
+            {t('Sleepy alarm')} <small>{t('eyes closed {eyes} s, head down on the desk {head} s, or leaning back {lean} s (times in Advanced)', { eyes: settings.sleepySec, head: settings.headDownSec, lean: settings.leanBackSec })}</small></label>
           <label className="check"><input type="checkbox" checked={settings.routineReminders} onChange={(e) => set('routineReminders', e.target.checked)} />
             {t('Routine reminders')} <small>{t('when a block from your weekly plan starts (not during a session)')}</small></label>
           <label className="check"><input type="checkbox" checked={settings.quietSites} onChange={(e) => set('quietSites', e.target.checked)} />
             {t('Block website notifications')} <small>{t('in Chrome or Edge while a session runs; back after it ends, a break or a pause (needs the browser extension)')}</small></label>
           <label className="check"><input type="checkbox" checked={settings.dndReminder} onChange={(e) => set('dndReminder', e.target.checked)} />
             {t('Remind me to turn on Do not disturb')} <small>{t('Windows notifications: Desk Watch cannot switch them off itself, so a bar opens the Windows setting for you')}</small></label>
+          <label className="check"><input type="checkbox" checked={settings.miniTimer} onChange={(e) => set('miniTimer', e.target.checked)} />
+            {t('Mini timer')} <small>{t('a small always-on-top timer when you leave Focus mode during a session; hidden while the Desk Watch window is in use')}</small></label>
+          <label className="check"><input type="checkbox" checked={settings.taskSound} onChange={(e) => set('taskSound', e.target.checked)} />
+            {t('Sound when a task is done')} <small>{t('a short soft chime (uses the alarm volume)')}</small></label>
         </section>
         <section id="set-alarm">
           <h3>{t('Alarm')}</h3>
@@ -182,13 +202,16 @@ export function SettingsScreen({ settings, setSettings, sessionActive, onDataCha
             {t('Start the next pomodoro by itself')} <small>{t('when a break ends; otherwise press Start next pomodoro')}</small></label>
         </section>
         <section id="set-data">
-          <h3>{t('Your data')}</h3>
+          <h3>{t('Data & privacy')}</h3>
+          <p className="privacy-line"><b>{t('Camera images never leave this computer and are never saved.')}</b> {t('The camera picture is checked in memory a few times a second and thrown away. Desk Watch has no account and sends nothing to the internet.')}</p>
           <p className="muted">{t('Everything is stored only on this computer, in one file:')} <code>{dbPath}</code>{t(', plus weekly backups of it.')}</p>
+          <p className="muted">{t('What is stored: your sessions (start, end, what the camera saw as words like “Phone” or “Away”, with times), tasks and subjects, routines, block lists, the sites and apps you used during sessions, and your settings. Test clips are stored only if you record them in the Debug tab.')}</p>
           <div className="row">
             <button onClick={() => bridge().openDataFolder()}>{t('Open folder')}</button>
             <button onClick={async () => saved(await bridge().exportCsv())}>{t('Export sessions (CSV)')}</button>
             <button onClick={async () => saved(await bridge().exportJson())}>{t('Export everything (JSON)')}</button>
             <button disabled={sessionActive} onClick={importJson}>{t('Import JSON…')}</button>
+            <button disabled={sessionActive} className="danger" onClick={deleteAll}>{t('Delete all my data')}</button>
           </div>
           {sessionActive && <p className="muted">{t('End your session to import, restore or delete data.')}</p>}
           {msg && <p>{msg}</p>}
@@ -199,6 +222,8 @@ export function SettingsScreen({ settings, setSettings, sessionActive, onDataCha
           <section>
             <label className="check"><input type="checkbox" checked={settings.showDebug} onChange={(e) => set('showDebug', e.target.checked)} />
               {t('Show Debug tab')} <small>{t('for recording test clips and checking detection')}</small></label>
+            <label className="check"><input type="checkbox" checked={settings.detectOverlay} onChange={(e) => set('detectOverlay', e.target.checked)} />
+              {t('Show detection numbers on the camera view')} <small>{t('what the camera sees and how sure it is, next to the boxes (Study tab → Show camera)')}</small></label>
           </section>
           <section>
             <h3>{t('Performance')}</h3>
@@ -221,10 +246,15 @@ export function SettingsScreen({ settings, setSettings, sessionActive, onDataCha
           </section>
           <section>
             <h3>{t('Detection thresholds')}</h3>
-            <p className="muted">{t('The defaults were tuned on test clips. Change them only if detection is wrong for you.')}</p>
-            {THRESHOLDS.map(([k, text]) => typeof DEFAULTS[k] === 'boolean'
-              ? <label key={k} className="check"><input type="checkbox" checked={settings[k] as boolean} onChange={(e) => set(k, e.target.checked as never)} />{t(text)}</label>
-              : <label key={k} className="field">{t(text)}<input type="number" step="any" min={k === 'lapMargin' ? undefined : 0} value={settings[k] as number} onChange={num(k)} /></label>)}
+            <p className="muted">{t('The defaults were tuned on test clips. Change them only if detection is wrong for you.')} {t('Study → Show camera → Show detection numbers shows what each one is doing.')}</p>
+            {[[t('Main'), THRESHOLDS.filter(([k]) => MAIN.includes(k))], [t('More'), THRESHOLDS.filter(([k]) => !MAIN.includes(k))]].map(([title, list]) => (
+              <div key={title as string} className="field-block">
+                <h4>{title as string}</h4>
+                {(list as typeof THRESHOLDS).map(([k, text]) => typeof DEFAULTS[k] === 'boolean'
+                  ? <label key={k} className="check"><input type="checkbox" checked={settings[k] as boolean} onChange={(e) => set(k, e.target.checked as never)} />{t(text)}</label>
+                  : <label key={k} className="field">{t(text)}<input type="number" step="any" min={k === 'lapMargin' || k === 'leanPitch' ? undefined : 0} value={settings[k] as number} onChange={num(k)} /></label>)}
+              </div>
+            ))}
             <button className="self-start" onClick={() => setSettings({ ...settings, ...Object.fromEntries(THRESHOLDS.map(([k]) => [k, DEFAULTS[k]])) })}>{t('Reset thresholds to defaults')}</button>
           </section>
         </details>

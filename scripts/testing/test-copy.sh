@@ -7,9 +7,14 @@
 # Run from the project folder. The owner's real Desk Watch (port 47615) is never touched.
 set -u
 stop() {
+  # By PID only. netstat cannot always see the copy's ports from Claude's shell (2026-11-07: two copies were left
+  # running), so the copy is found by its command line: a main electron.exe started with --remote-debugging-port=9333.
+  # The owner's real Desk Watch never has that flag.
   local pid
-  pid=$(netstat -ano | grep -E "127.0.0.1:47616 .*LISTENING" | awk '{print $5}' | head -1)
-  if [ -n "$pid" ]; then taskkill //PID "$pid" //T //F > /dev/null && echo "stopped test copy $pid"; sleep 2; fi
+  for pid in $(powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='electron.exe'\" | Where-Object { \$_.CommandLine -like '*--remote-debugging-port=9333*' -and \$_.CommandLine -notlike '*--type=*' } | ForEach-Object { \$_.ProcessId }" | tr -d '\r'); do
+    taskkill //PID "$pid" //T //F > /dev/null && echo "stopped test copy $pid"
+  done
+  sleep 2
 }
 if [ "${1:-}" = stop ]; then stop; exit 0; fi
 if [ "${1:-}" != start ] || [ -z "${2:-}" ]; then echo "usage: test-copy.sh start <data folder> | stop"; exit 1; fi
@@ -28,7 +33,8 @@ for _ in $(seq 1 40); do
   if node -e "fetch('http://127.0.0.1:9333/json').then(() => process.exit(0), () => process.exit(1))" 2>/dev/null; then
     sleep 5
     # Second check: ask the running copy where its data really is; stop it at once if that is not the given folder.
-    if [ -n "$(netstat -ano | grep -E '127.0.0.1:9334 .*LISTENING')" ] && ! node scripts/testing/where.mjs "$2"; then stop; exit 1; fi
+    # Always (it used to be skipped when netstat could not see port 9334).
+    if ! node scripts/testing/where.mjs "$2"; then stop; exit 1; fi
     echo "test copy up"; exit 0
   fi
   sleep 1

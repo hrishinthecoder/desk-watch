@@ -6,7 +6,7 @@ import { bridge, type MiniState } from '../bridge';
 import type { Task } from '../../electron/planner';
 import { ALARM, activityText, alarmText, hms, STUDY } from '../session/accounting';
 import { playNoise, NOISES, type Noise } from '../session/noise';
-import { playCue } from '../session/sounds';
+import { playCue, playTaskDone } from '../session/sounds';
 import type { Session, SessionOpts } from '../session/useSession';
 import type { Live } from '../detection/engine';
 import type { Settings } from '../state/config';
@@ -37,7 +37,8 @@ export function useFocus(session: Session, settings: Settings, live: Live | null
   const s = session;
   const sessionOn = s.phase === 'running' || s.phase === 'break' || s.phase === 'saving';
 
-  useEffect(() => { bridge().focusWindow(view === 'full'); bridge().showMini(view === 'mini'); }, [view]);
+  // Mini timer switched off (Settings → Sessions): leaving full screen just shows the app window.
+  useEffect(() => { bridge().focusWindow(view === 'full'); bridge().showMini(view === 'mini' && settings.miniTimer); }, [view, settings.miniTimer]);
   useEffect(() => () => { bridge().focusWindow(false); bridge().showMini(false); }, []);
 
   const optsFor = (task: number | null): SessionOpts => ({
@@ -191,7 +192,7 @@ export function Focus({ f, session: s, settings, patch, tasks, reloadTasks, onFi
       {s.alarm === 'Wake up' && <button className="on-alarm" onClick={s.takeBreak}>{tr('Take a {min} min break instead', { min: settings.breakMin })}</button>}
       <button className="on-alarm" onClick={s.pause}>{tr('Pause')}</button>
       <button className="on-alarm" onClick={() => setExiting(true)}>{tr('Stop')}</button>
-      {exiting && <ExitDialog settings={settings} typed={typed} setTyped={setTyped} onEnd={end} onMini={() => { setExiting(false); f.setView('mini'); }} onCancel={() => { setExiting(false); setTyped(''); }} />}
+      {exiting && <ExitDialog settings={settings} typed={typed} setTyped={setTyped} onEnd={end} onMini={null} onCancel={() => { setExiting(false); setTyped(''); }} />}
     </AlarmScreen>
   );
 
@@ -319,20 +320,21 @@ const Dots = ({ d }: { d: ReturnType<typeof dots> }) => (
 );
 
 // "End the session?" Ending early is recorded as now; strict mode still asks for the sentence.
+// onMini null: during an alarm, which keeps Focus mode on the screen until it stops (leaving would bounce straight back).
 function ExitDialog({ settings, typed, setTyped, onEnd, onMini, onCancel }: {
-  settings: Settings; typed: string; setTyped: (s: string) => void; onEnd: () => void; onMini: () => void; onCancel: () => void;
+  settings: Settings; typed: string; setTyped: (s: string) => void; onEnd: () => void; onMini: (() => void) | null; onCancel: () => void;
 }) {
   return (
     <div className="focus-dialog-back">
       <div className="focus-dialog" role="alertdialog" aria-label={tr('End the session?')}>
         <h2>{tr('End the session?')}</h2>
-        <p className="focus-note">{tr('It is saved as ending now. Or keep going in a small timer on top of your other windows.')}</p>
+        <p className="focus-note">{onMini ? tr('It is saved as ending now. Or keep going in a small timer on top of your other windows.') : tr('It is saved as ending now. Focus mode stays on while the alarm rings.')}</p>
         {settings.strictMode && <>
           <p className="focus-note">{tr('Strict mode is on. To end early, type this sentence exactly:')} <q>{tr(STRICT_SENTENCE)}</q></p>
           <input aria-label={tr('Sentence')} value={typed} onChange={(e) => setTyped(e.target.value)} onPaste={(e) => e.preventDefault()} autoFocus />
         </>}
         <div className="row">
-          <button className="focus-primary" autoFocus={!settings.strictMode} onClick={onMini}>{tr('Keep going in a small window')}</button>
+          {onMini && <button className="focus-primary" autoFocus={!settings.strictMode} onClick={onMini}>{settings.miniTimer ? tr('Keep going in a small window') : tr('Keep going in the app window')}</button>}
           <button className="focus-quiet danger-text" disabled={settings.strictMode && !strictOk(typed)} onClick={onEnd}>{tr('End session')}</button>
           <button className="focus-quiet" onClick={onCancel}>{tr('Cancel')}</button>
         </div>
@@ -380,7 +382,7 @@ function TodayDrawer({ open, tasks, settings, current, reload, onSwitch }: {
         {shown.map((t) => (
           <li key={t.id} className={t.id === current ? 'current' : ''}>
             <button className="tick" role="checkbox" aria-checked={t.status === 'done'} aria-label={tr('Complete {title}', { title: t.title })}
-                    onClick={async () => { if (t.status !== 'done') await bridge().completeTask(t.id); await reload(); }} />
+                    onClick={async () => { if (t.status !== 'done') { await bridge().completeTask(t.id); playTaskDone(); } await reload(); }} />
             <span>{t.title}<small>{[t.subject, progressOf(t.focused_sec, t.est_min)?.text ?? ''].filter(Boolean).join(' · ')}</small></span>
             {t.id === current ? <em>{tr('Now')}</em> : t.status !== 'done' && <button className="focus-quiet" onClick={() => onSwitch(t.id)}>{tr('Switch')}</button>}
           </li>

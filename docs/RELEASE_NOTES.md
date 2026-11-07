@@ -1,3 +1,41 @@
+# Desk Watch 0.1.2-beta
+
+Third test version. Windows 10/11 only. **Beta: still being tested.** Every change: [CHANGELOG.md](../CHANGELOG.md).
+
+## New
+- **Block just the short videos:** quick-add cards for Instagram Reels, Facebook Reels and Snapchat Spotlight (next to
+  YouTube Shorts and TikTok). The rest of each site keeps working.
+- **Tasks:** find a task by name, delete right on the row (with Undo), the estimate explained ("1 circle = 1 Pomodoro"),
+  smaller rows (Settings → App → Task rows), a soft chime when a task is done (can be switched off).
+- **Settings → Data & privacy:** where your data file is, what is stored, open the folder, export, delete. Camera
+  images never leave your computer.
+- **Detection numbers on the camera view** (Study → Show camera → Show detection numbers): see what the camera sees.
+- **Leaning back counts as sleepy** after 50 seconds.
+
+## Fixed
+- **Focus mode no longer jumps** when an alarm rings (for example when you pick up your phone): the alarm shows inside
+  Focus mode and the session keeps running.
+- **Hands on your ears are no longer a phone call:** a phone has to be seen at your ear.
+- **Head down on the desk** is caught more reliably.
+- The mini timer hides while you use the Desk Watch window (Settings → Sessions → Mini timer to switch it off).
+
+## Update from 0.1.1-beta
+Run the new installer (your data is kept). The browser extension did not change.
+
+## Install
+Download `Desk-Watch-Setup-0.1.2-beta.exe` below. The installer is not code-signed, so Windows SmartScreen warns once:
+click **More info**, check the name is Desk Watch, then **Run anyway**. Details in the README.
+
+## Known limits
+- The phone model was trained on one person, one room, one phone. It may miss your phone or see one that isn't there.
+- All test clips were recorded at night, under one light, with glasses on.
+- With glasses, closed eyes while sitting up look like reading to the camera, so that case may not ring.
+- A phone lying flat on the desk while you look down at it can be logged as sleepy.
+- Reels that play inside the normal Instagram or Facebook feed cannot be blocked (they have no address of their own).
+- Firefox is not supported for site or notification blocking.
+
+---
+
 # Desk Watch 0.1.1-beta
 
 Second test version. Windows 10/11 only. **Beta: still being tested.**

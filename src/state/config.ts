@@ -38,6 +38,10 @@ export type Config = {
   lastCamera: boolean;   // the modes of the last session started, used when a task's Start opens Focus mode
   lastScreen: boolean;
   dailyPomos: number;    // daily goal in pomodoros (E4 Part 3), shown as "3 of 8" in the to-do list
+  miniTimer: boolean;    // leaving Focus mode during a session shows the mini timer (0.1.2: off = never)
+  taskSound: boolean;    // a soft chime when a task is ticked done (0.1.2)
+  density: string;       // 'compact' | 'comfortable': task rows in the Planner (0.1.2)
+  detectOverlay: boolean; // the numbers behind the boxes on the camera view (0.1.2; Settings → Advanced or the camera view)
 
   cameraId: string;
   checksPerSec: number;
@@ -69,6 +73,12 @@ export type Config = {
   earBoxReach: number;   // a phone box centre within this many face-widths of an ear
   earSide: number;       // hand centre must be this many face-widths out past the ear line
   callBoxMin: number;    // hand at the ear also needs a phone box this strong at it, or the object model saying phone (0 = not needed)
+  callNeedsBox: boolean; // 0.1.2: the object model's "phone" alone is not enough for a call; a phone box must touch the hand
+  phoneSmoothSec: number; // 0.1.2: the phone score is averaged over this many seconds before the alarm rules (0 = off)
+  sleepyGapSec: number;  // 0.1.2: eyes seen open for less than this do not restart the eyes-closed count (glasses flicker)
+  headDownGapSec: number; // 0.1.2: the face seen for less than this does not restart the head-down count
+  leanBackSec: number;   // 0.1.2 (owner): leaning back, head tilted up, this long = sleepy
+  leanPitch: number;     // head angle (degrees, minus = up) at or below which you count as leaning back
 
   // Looking down (possible phone in lap) and away.
   downSec: number;
@@ -138,6 +148,10 @@ export const DEFAULTS: Config = {
   lastCamera: true,
   lastScreen: false,
   dailyPomos: 8,
+  miniTimer: true,
+  taskSound: true,
+  density: 'compact',
+  detectOverlay: false,
   cameraId: '',
   checksPerSec: 5,
   personScore: 0.5,
@@ -161,6 +175,12 @@ export const DEFAULTS: Config = {
   earBoxReach: 0.6,
   earSide: 0.1,
   callBoxMin: 0.25, // a hand at the ear alone is not a call (hand resting on the head)
+  callNeedsBox: true,
+  phoneSmoothSec: 0, // off: on the owner's clips 0.6 s dropped a false alarm (book) but also missed one real pickup
+  sleepyGapSec: 0,   // off: no effect on the owner's clips (glasses read closed eyes like reading eyes, see PLAN.md H2)
+  headDownGapSec: 8, // owner's clips: 6 s catches the missed head-on-desk clip, no new false alarms; 8 s for margin
+  leanBackSec: 50,   // owner, 2026-11-07
+  leanPitch: -25,    // owner's clips: normal moments reach -20 to -26° (talking, looking away, a yawn), never for long
   downSec: 20,
   awaySec: 20,
   smoothMs: 1000,

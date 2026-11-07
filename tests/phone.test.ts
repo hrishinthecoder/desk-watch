@@ -138,7 +138,16 @@ describe('phone call (hand at ear)', () => {
     expect(createPhoneSignals()(input({ hands: [at] }), cfg).call).toBe(false);
     expect(createPhoneSignals()(input({ hands: [at], cropPhones: [box(0.62, 0.36, 60, 120, 0.3)] }), cfg).call).toBe(true);
     expect(createPhoneSignals()(input({ hands: [at], cropPhones: [box(0.62, 0.36, 60, 120, 0.15)] }), cfg).call).toBe(false); // weaker than callBoxMin and phoneExit
-    expect(createPhoneSignals()(input({ hands: [{ ...at, top: [['phone', 0.9]] }] }), cfg).call).toBe(true);
+    // 0.1.1 rule (callNeedsBox off): the object model naming a phone was enough.
+    expect(createPhoneSignals()(input({ hands: [{ ...at, top: [['phone', 0.9]] }] }), { ...cfg, callNeedsBox: false }).call).toBe(true);
+  });
+  it('0.1.2: a hand on the ear is a call only with a phone box at that hand, never by the object model alone', () => {
+    const cfg = { ...DEFAULTS, objectVeto: false };
+    const at = { ...hand(0.62, 0.36), top: [['phone', 0.9]] as [string, number][] };
+    expect(cfg.callNeedsBox).toBe(true);
+    expect(createPhoneSignals()(input({ hands: [at] }), cfg).call).toBe(false); // the owner's case: hands on the ears
+    expect(createPhoneSignals()(input({ hands: [at], cropPhones: [box(0.62, 0.36, 60, 120, 0.3)] }), cfg).call).toBe(true);
+    expect(createPhoneSignals()(input({ hands: [at], fullPhones: [box(0.62, 0.36, 60, 120, 0.5)] }), cfg).call).toBe(true);
   });
   it('a hand the object model is sure is empty ignores phone boxes in it (hand on head, live bug); unsure = not ignored', () => {
     const at = hand(0.62, 0.36);

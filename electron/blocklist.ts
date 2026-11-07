@@ -87,6 +87,11 @@ export const QUICK_ADD: { name: string; sites: string[] }[] = [
   { name: 'Facebook', sites: ['facebook.com'] },
   { name: 'TikTok', sites: ['tiktok.com'] },
   { name: 'YouTube Shorts', sites: ['youtube.com/shorts'] },
+  // Short videos only; the rest of the site stays usable (0.1.2). A reel opened from the feed changes the address
+  // to /reel/…, so it is blocked too; reels that play inside the normal feed have no address of their own.
+  { name: 'Instagram Reels', sites: ['instagram.com/reels', 'instagram.com/reel'] },
+  { name: 'Facebook Reels', sites: ['facebook.com/reel', 'facebook.com/reels'] },
+  { name: 'Snapchat Spotlight', sites: ['snapchat.com/spotlight'] },
   { name: 'X', sites: ['x.com', 'twitter.com'] },
   { name: 'Reddit', sites: ['reddit.com'] },
   { name: 'Netflix', sites: ['netflix.com'] },

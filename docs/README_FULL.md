@@ -2,7 +2,7 @@
 
 The short version is the [README](../README.md).
 
-> **Beta: still being tested.** Version 0.1.1-beta. Expect some rough edges; please report problems on the Issues page.
+> **Beta: still being tested.** Version 0.1.2-beta. Expect some rough edges; please report problems on the Issues page.
 
 A study-focus app for Windows. It watches your webcam while you study and rings an alarm when you pick up your
 phone, leave your desk or look away for too long. It also times your study sessions, plans your tasks and routines,
@@ -25,13 +25,13 @@ English and বাংলা (Bangla). Free and open source (MIT).
 
 Dark theme: [Study screen](screenshots/dark-study.png). The screenshots use made-up data.
 
-> Status: beta (0.1.1-beta). Windows only for now.
+> Status: beta (0.1.2-beta). Windows only for now.
 
 ---
 
 ## Download and install
 
-1. Download `Desk-Watch-Setup-0.1.1-beta.exe` from the [Releases](https://github.com/hrishinthecoder/desk-watch/releases) page.
+1. Download `Desk-Watch-Setup-0.1.2-beta.exe` from the [Releases](https://github.com/hrishinthecoder/desk-watch/releases) page.
 2. Open it. **Windows SmartScreen will warn you** ("Windows protected your PC"), because the installer is not
    code-signed (signing costs money every year, and this is a free project). To continue:
    1. click **More info**;
@@ -167,13 +167,14 @@ running it again never changes your sessions, tasks, block sets or saved places.
 ## Blocker mode (blocking sites and apps)
 
 1. Install the browser extension once. It isn't in the Chrome or Edge store yet, so:
-   1. In Desk Watch, go to **Settings → Blocker mode → Open extension folder**.
+   1. In Desk Watch, go to **Settings → Advanced → Browser connection → Open extension folder** (or use the **Connect your browser**
+      step of the first-run setup).
    2. In Chrome, open `chrome://extensions` (in Edge, `edge://extensions`).
    3. Switch on **Developer mode**, click **Load unpacked**, and pick that folder.
    4. Desk Watch asks **"Connect Chrome?"**. Click **Allow**.
 2. On the Study tab, tick **Blocker mode**. Your lists appear right there:
    - pick a **block set** (My list, Exam mode, Light mode, or your own);
-   - tap the quick-add cards (Instagram, Facebook, TikTok, YouTube Shorts, X, Reddit, Netflix) to block or unblock them;
+   - tap the quick-add cards (Instagram, Facebook, TikTok, YouTube Shorts, Instagram Reels, Facebook Reels, Snapchat Spotlight, X, Reddit, Netflix; the Shorts, Reels and Spotlight cards block only the short videos and leave the rest of the site open) to block or unblock them;
    - type any site or app in the **Add site or app** box; × removes one.
 3. Press Start.
 

@@ -10,6 +10,8 @@ import {
   type Days, type ListId,
 } from '../state/todo';
 import { n, plural, t as tr, tk } from '../../electron/i18n'; // "t" is a task in this file
+import { playTaskDone } from '../session/sounds';
+import { Icon } from './icons';
 
 const PRIORITY_TEXT: Record<number, string> = { 1: tk('High'), 2: tk('Normal'), 3: tk('Low') };
 const REPEAT_TEXT: Record<Repeat, string> = { none: tk('Does not repeat'), daily: tk('Every day'), weekdays: tk('Every weekday (Mon–Fri)'), weekly: tk('Every week') };
@@ -48,13 +50,16 @@ export function Todo({ tasks, reload, weekStart, pomoMin, dailyPomos, onStart }:
   const [ticking, setTicking] = useState<number | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [searching, setSearching] = useState(false);
+  const [find, setFind] = useState(''); // the search box above the list (0.1.2): matches in every list
   const { subjects, reloadSubjects } = useSubjects();
   const focusedToday = useFocusedToday(tasks);
   const quickRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const d = days(new Date(), weekStart);
   const live = tasks.filter((t) => !hidden.has(t.id));
-  const shown = listTasks(live, list, d);
+  const finding = find.trim() !== '';
+  const shown = finding ? search(live, find) : listTasks(live, list, d);
+  const canMove = !finding && list !== 'completed';
   const open = live.find((t) => t.id === openId) ?? null;
 
   // A toast is replaced by the next one; the replaced one's pending action (a delete) happens at once.
@@ -76,6 +81,7 @@ export function Todo({ tasks, reload, weekStart, pomoMin, dailyPomos, onStart }:
     setTicking(t.id);
     await new Promise((r) => setTimeout(r, reducedMotion() ? 0 : TICK_MS));
     const copy = await bridge().completeTask(t.id);
+    playTaskDone();
     setTicking(null);
     await reload();
     showToast({
@@ -138,10 +144,15 @@ export function Todo({ tasks, reload, weekStart, pomoMin, dailyPomos, onStart }:
           <div><dt>{tr('Daily goal')}</dt><dd title={tr('Pomodoros of focused time today, of your goal (Settings → Pomodoro)')}>{goalLine(focusedToday, pomoMin, dailyPomos)}</dd></div>
         </dl>
         <QuickAdd inputRef={quickRef} list={list} d={d} pomoMin={pomoMin} subjects={subjects} reloadSubjects={reloadSubjects} reload={reload} />
+        <div className="find-box">
+          <input type="search" aria-label={tr('Find a task')} placeholder={tr('Find a task by name')} value={find}
+                 onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setFind(''); }} />
+          {finding && <small className="muted">{tr(plural(shown.length, '{n} task found in all lists', '{n} tasks found in all lists'), { n: shown.length })}</small>}
+        </div>
         {shown.length > 0 && <ul className="task-rows" ref={listRef} aria-label={tr('{list} tasks', { list: listName })}>
           {shown.map((t, i) => (
             <li key={t.id} className={`task-row${t.status === 'done' ? ' done' : ''}${ticking === t.id ? ' ticking' : ''}${openId === t.id ? ' selected' : ''}`}
-                tabIndex={0} draggable={list !== 'completed'} aria-label={t.title}
+                tabIndex={0} draggable={canMove} aria-label={t.title}
                 onClick={() => setOpenId(t.id)} onKeyDown={(e) => onRowKey(e, t)}
                 onDragStart={(e) => e.dataTransfer.setData('text/plain', String(t.id))} onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => { e.preventDefault(); const id = Number(e.dataTransfer.getData('text/plain')); if (id && id !== t.id) move(id, { before: t.id }); }}>
@@ -152,11 +163,14 @@ export function Todo({ tasks, reload, weekStart, pomoMin, dailyPomos, onStart }:
                 <TaskMeta t={t} d={d} />
               </span>
               {progressOf(t.focused_sec, t.est_min) && <span className={`pomos${progressOf(t.focused_sec, t.est_min)!.over ? ' over' : ''}`}>{progressOf(t.focused_sec, t.est_min)!.text}</span>}
-              {list !== 'completed' && <span className="move" onClick={(e) => e.stopPropagation()}>
+              {canMove && <span className="move" onClick={(e) => e.stopPropagation()}>
                 <button aria-label={tr('Move {title} up', { title: t.title })} disabled={i === 0} onClick={() => move(t.id, { dir: -1 })}>↑</button>
                 <button aria-label={tr('Move {title} down', { title: t.title })} disabled={i === shown.length - 1} onClick={() => move(t.id, { dir: 1 })}>↓</button>
               </span>}
               {t.status !== 'done' && <button className="start" onClick={(e) => { e.stopPropagation(); onStart(t); }}>{tr('Start')}</button>}
+              {/* Delete right on the row (0.1.2); Undo in the toast for 5 s, as with the Delete key. */}
+              <button className="row-delete" title={tr('Delete task')} aria-label={tr('Delete {title}', { title: t.title })}
+                      onClick={(e) => { e.stopPropagation(); remove(t); }}><Icon name="trash" /></button>
             </li>
           ))}
         </ul>}
@@ -277,7 +291,7 @@ export function QuickAdd({ inputRef, list, d, pomoMin, subjects, reloadSubjects,
             <button aria-label={tr('Keep “{word}” as text', { word: words[c.i] })} onClick={() => setKeep(new Set(keep).add(`${c.i}:${words[c.i]}`))}>×</button>
           </span>
         ))}
-        {p.pomos === null && <><span className="estimate-label">{tr('Estimate')}</span><PomoPicker value={pomos} onChange={setPomos} /></>}
+        {p.pomos === null && <><span className="estimate-label">{tr('Estimate')}</span><PomoPicker value={pomos} onChange={setPomos} pomoMin={pomoMin} /></>}
         {text.trim() && <small className="muted">{p.due || listDefaults(list, d).due ? tr('Enter to add') : tr('Enter to add (no due date)')}</small>}
       </div>
       {msg && <p className="warn">{msg}</p>}
@@ -285,16 +299,21 @@ export function QuickAdd({ inputRef, list, d, pomoMin, subjects, reloadSubjects,
   );
 }
 
-// 1–8 small circles; clicking the chosen one again clears it.
-export function PomoPicker({ value, onChange }: { value: number | null; onChange: (n: number | null) => void }) {
+// 1–8 small circles; clicking the chosen one again clears it. With pomoMin: says what a circle means (0.1.2), and
+// each circle's tooltip gives the minutes.
+export function PomoPicker({ value, onChange, pomoMin }: { value: number | null; onChange: (n: number | null) => void; pomoMin?: number }) {
   return (
-    <span className="pomo-picker" role="radiogroup" aria-label={tr('Estimated pomodoros')}>
-      {[1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
-        <button key={k} role="radio" aria-checked={value === k} aria-label={tr(plural(k, '{n} pomodoro', '{n} pomodoros'), { n: k })}
-                className={value !== null && k <= value ? 'on' : ''} onClick={() => onChange(value === k ? null : k)} />
-      ))}
-      {value !== null && value > 8 && <small>{n(value)}</small>}
-    </span>
+    <>
+      <span className="pomo-picker" role="radiogroup" aria-label={tr('Estimated pomodoros')}>
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
+          <button key={k} role="radio" aria-checked={value === k} aria-label={tr(plural(k, '{n} pomodoro', '{n} pomodoros'), { n: k })}
+                  title={pomoMin ? `${tr(plural(k, '{n} pomodoro', '{n} pomodoros'), { n: k })} = ${hoursMin(k * pomoMin)}` : undefined}
+                  className={value !== null && k <= value ? 'on' : ''} onClick={() => onChange(value === k ? null : k)} />
+        ))}
+        {value !== null && value > 8 && <small>{n(value)}</small>}
+      </span>
+      {pomoMin ? <small className="muted estimate-hint">{tr('1 circle = 1 Pomodoro ({min} min of focus)', { min: pomoMin })}</small> : null}
+    </>
   );
 }
 
@@ -352,7 +371,7 @@ export function TaskPanel({ task, subjects, pomoMin, reload, onClose, onStart, o
         </label>
       </div>
       <div className="field-block"><span>{tr('Estimate')}</span>
-        <PomoPicker value={t.est_min ? estPomos(t.est_min, pomoMin) : null} onChange={(v) => save({ est_min: v === null ? null : estMinutes(v, pomoMin) })} />
+        <PomoPicker value={t.est_min ? estPomos(t.est_min, pomoMin) : null} onChange={(v) => save({ est_min: v === null ? null : estMinutes(v, pomoMin) })} pomoMin={pomoMin} />
         {t.est_min ? <small className="muted">{estText(t.est_min, pomoMin)}</small> : null}</div>
       <p className="muted">{tr(plural(pomosDone(t.focused_sec, pomoMin), 'Focused on this task: {time} ({n} pomodoro of {min} min), camera-checked', 'Focused on this task: {time} ({n} pomodoros of {min} min), camera-checked'), { time: hms(t.focused_sec), n: pomosDone(t.focused_sec, pomoMin), min: pomoMin })}</p>
       {msg && <p className="warn">{msg}</p>}

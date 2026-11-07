@@ -1,11 +1,13 @@
 # Desk Watch
 
-> **Beta (0.1.1-beta): still being tested.** Windows 10/11 only. Please report problems on the Issues page.
+> **Beta (0.1.2-beta): still being tested.** Windows 10/11 only. Please report problems on the Issues page.
 
 A study-focus app. It watches your webcam while you study and rings an alarm when you pick up your phone, leave your
 desk, look away, or fall asleep. It also times your sessions, plans your tasks, and can block distracting sites and apps.
 
-**Everything stays on your computer.** No account, no cloud, no tracking. Camera images are never saved or sent.
+**Everything stays on your computer.** No account, no cloud, no tracking. Camera images never leave your computer and
+are never saved: each picture is checked in memory a few times a second and thrown away. Settings → Data & privacy shows
+exactly where your data file is (`%APPDATA%\Desk Watch\deskwatch.db`) and what is in it.
 
 English and বাংলা. Free and open source (MIT).
 
@@ -13,7 +15,7 @@ English and বাংলা. Free and open source (MIT).
 
 ## Install
 
-1. Download `Desk-Watch-Setup-0.1.1-beta.exe` from [Releases](../../releases).
+1. Download `Desk-Watch-Setup-0.1.2-beta.exe` from [Releases](../../releases).
 2. Windows SmartScreen warns you (the installer is not code-signed): click **More info** → **Run anyway**.
 3. Follow the short setup: camera, aim check, 30-second calibration.
 
@@ -24,17 +26,23 @@ English and বাংলা. Free and open source (MIT).
 - **Focus mode:** full screen with Pomodoro, Countdown or Count-up, background noise, and a small always-on-top timer.
 - **Planner:** to-do list, Board, weekly routines, day view, reminders.
 - **Reports:** one plain sentence per session, History by day, task and subject.
-- **Blocker mode** (Chrome and Edge, with the included extension): blocks sites and apps during a session.
+- **Blocker mode** (Chrome and Edge, with the included extension): blocks sites and apps during a session. It can
+  block just the short videos (YouTube Shorts, Instagram Reels, Facebook Reels, Snapchat Spotlight) and leave the rest
+  of each site usable.
 - **Quiet sessions:** website notifications in Chrome and Edge are blocked while a session runs, and a reminder opens
   Windows' Do not disturb.
-- **Your data:** export, weekly backups, restore, delete everything.
+- **Data & privacy:** where your data is stored, what is stored, open the folder, export, weekly backups, restore,
+  delete everything.
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ![Focus mode](docs/screenshots/focus.png)
 
 ## Known limits
 
 - The phone model was trained on one person, in one room, at night, wearing glasses. It may miss your phone.
-- Glasses can hide closed eyes. A phone lying flat on the desk can be counted as sleepy.
+- Glasses can hide closed eyes: sitting up with your eyes closed looks like reading to the camera, so it may not ring.
+  Head down on the desk and leaning back are caught. A phone lying flat on the desk can be counted as sleepy.
 - No Firefox support for blocking. Mac and Linux are not supported.
 
 ## Build from source

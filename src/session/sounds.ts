@@ -50,6 +50,15 @@ export function playDone(volume: number) {
   tone(523, 0.2, 0.4, v, 'sine');
 }
 
+// A task ticked done (0.1.2): three quick soft rising notes. App keeps `taskSound` in step with Settings
+// (switch "Sound when a task is done" + alarm volume), so the list, the Board and Focus mode just call playTaskDone().
+export const taskSound = { on: true, volume: 0.8 };
+export function playTaskDone() {
+  const v = taskSound.on ? Math.min(1, Math.max(0, taskSound.volume)) * 0.25 : 0;
+  if (!v) return;
+  [784, 988, 1319].forEach((f, i) => tone(f, i * 0.09, i === 2 ? 0.3 : 0.1, v, 'sine'));
+}
+
 // Recorder cue (A2 clips): two short rising beeps that mean "do it now".
 export function playCue(volume: number) {
   const v = Math.min(1, Math.max(0, volume)) * 0.6;

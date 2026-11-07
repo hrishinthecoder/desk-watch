@@ -6,17 +6,18 @@ block distracting sites during a study session. It talks only to the app on your
 
 ## Install (once)
 
-1. Open Desk Watch → **Settings → Blocker mode** and click **Open extension folder**.
+1. Open Desk Watch → **Settings → Advanced → Browser connection** and click **Open extension folder**.
+   (New users also see this as the **Connect your browser** step of the first-run setup.)
 2. In the browser, open the extensions page:
    - Chrome: type `chrome://extensions` in the address bar
    - Edge: type `edge://extensions`
 3. Switch on **Developer mode** (top right in Chrome, left side in Edge).
 4. Click **Load unpacked** and choose the `extension` folder that opened in step 1.
 5. Desk Watch (it must be open) asks **"Connect Chrome?"**. Click **Allow**. That's it: no code to type.
-   Each browser gets its own secret key; you can disconnect it any time in Settings → Blocker mode.
+   Each browser gets its own secret key; you can disconnect it any time in Settings → Advanced → Browser connection (the × next to the browser's name).
 
 If the question does not appear, click the extension's icon in the toolbar → **Connect to Desk Watch**,
-or use the **pairing code** from Settings → Blocker mode under "Use a pairing code instead".
+or type the **pairing code** shown in Settings → Advanced → Browser connection into the extension's options page.
 
 ## Use
 

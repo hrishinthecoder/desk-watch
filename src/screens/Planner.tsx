@@ -8,7 +8,7 @@ import { days, estPomos, hoursMin, pomosDone, progressOf } from '../state/todo';
 import { QuickAdd, TaskPanel, Todo, useSubjects } from './Todo';
 import { DayPlan } from './DayPlan';
 import { Routines } from './Routines';
-import { playCue } from '../session/sounds';
+import { playCue, playTaskDone } from '../session/sounds';
 import { Icon } from './icons';
 import { n, t as tr, tk } from '../../electron/i18n'; // "t" is a task in this file
 
@@ -24,12 +24,12 @@ export function usePlanner() {
   return { tasks, routines, reload };
 }
 
-export function Planner({ onOpenBlock, onStartTask, weekStart, pomoMin, dailyPomos }: { onOpenBlock: (id: number) => void; onStartTask: (t: Task) => void; weekStart: number; pomoMin: number; dailyPomos: number }) {
+export function Planner({ onOpenBlock, onStartTask, weekStart, pomoMin, dailyPomos, density }: { onOpenBlock: (id: number) => void; onStartTask: (t: Task) => void; weekStart: number; pomoMin: number; dailyPomos: number; density: string }) {
   const [view, setView] = useState<View>('list');
   const { tasks, routines, reload } = usePlanner();
   const { subjects, reloadSubjects } = useSubjects();
   return (
-    <div className="planner">
+    <div className={`planner${density === 'comfortable' ? '' : ' compact-rows'}`}>
       <div className="cards compact" role="radiogroup" aria-label={tr('View')} data-tour="planner-views">
         {(['list', 'board', 'week', 'day'] as View[]).map((v) => (
           <button key={v} role="radio" className="card" aria-checked={view === v} onClick={() => setView(v)}><b>{tr(VIEW_TEXT[v])}</b></button>
@@ -60,7 +60,7 @@ function Board({ tasks, reload, subjects, pomoMin, onStart }: { tasks: Task[]; r
   const open = tasks.find((t) => t.id === openId) ?? null;
   const setStatus = async (t: Task, status: Status) => {
     if (status === t.status) return;
-    if (status === 'done') await bridge().completeTask(t.id);
+    if (status === 'done') { await bridge().completeTask(t.id); playTaskDone(); }
     else if (t.status === 'done') await bridge().uncompleteTask(t.id, status, null);
     else await bridge().saveTask({ ...t, status });
   };

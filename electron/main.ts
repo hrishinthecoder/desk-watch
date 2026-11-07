@@ -146,6 +146,10 @@ app.whenReady().then(() => {
   const query = mode ? '?' + [mode, ...extra].join('&') : '';
   win.loadURL(devUrl ? devUrl + query : `app://desk-watch/index.html${query}`);
   win.on('closed', () => closeMini());
+  // The mini timer hides while the main window is in use and comes back when you switch away (0.1.2).
+  win.on('focus', () => { if (!win.isMinimized()) mini?.hide(); });
+  win.on('minimize', () => { if (mini && !mini.isDestroyed()) mini.showInactive(); });
+  win.on('blur', () => { if (mini && !mini.isDestroyed() && !mini.isFocused()) mini.showInactive(); });
 
   if (!headless) {
     // Closing the window during a session hides it to the tray; the session keeps running.
@@ -293,9 +297,14 @@ ipcMain.handle('blocksets:change', (_e, op: unknown, id: unknown, name: unknown)
 ipcMain.handle('db:range', (_e, from: number, to: number) => store.sessionsBetween(db, num(from), num(to)));
 
 // Alarm: bring the window to the front and show a notification (the sound plays in the page).
+// In Focus mode (full screen, or the mini timer) the window is left alone: full screen is already in front, and from
+// the mini timer the page itself goes back to full screen (one window change). Moving the window here as well made it
+// leave full screen, minimise and come back in a row (0.1.2: "the screen went wild" on a phone alarm in Focus mode).
 ipcMain.on('attention', (_e, title: string, body: string) => {
-  showWindow();
-  win.setAlwaysOnTop(true); if (!focusFull) win.setAlwaysOnTop(false); // lets Windows bring it in front of other apps
+  if (!focusFull && !mini) {
+    showWindow();
+    win.setAlwaysOnTop(true); win.setAlwaysOnTop(false); // lets Windows bring it in front of other apps
+  }
   win.flashFrame(true);
   new Notification({ title: String(title).slice(0, 100), body: String(body).slice(0, 300), silent: true }).show();
 });
@@ -314,13 +323,16 @@ ipcMain.on('window:colors', (_e, c: unknown) => {
 // The page sends the colour of whatever fills the top of the window (the page, an alarm, Focus mode). In Focus mode's
 // full screen Windows' buttons are hidden: the same colour as the screen and no height (owner, 2026-10-23).
 let overlay = { color: '#101114', symbolColor: '#ECEDF1' };
+let painted = '';
 function paintOverlay() {
   if (!win || win.isDestroyed()) return;
-  try {
-    win.setTitleBarOverlay(focusFull ? { color: overlay.color, symbolColor: overlay.color, height: 1 } : { ...overlay, height: TITLE_BAR_H });
-  } catch (e) { console.error('title bar:', e); }
+  const o = focusFull ? { color: overlay.color, symbolColor: overlay.color, height: 1 } : { ...overlay, height: TITLE_BAR_H };
+  if (JSON.stringify(o) === painted) return; // only when it changes (an alarm in full screen used to repaint it each time)
+  painted = JSON.stringify(o);
+  try { win.setTitleBarOverlay(o); } catch (e) { console.error('title bar:', e); }
 }
 ipcMain.on('focus:window', (_e, on: unknown) => {
+  if ((on === true) === focusFull) return; // no change, no window change
   focusFull = on === true;
   if (focusFull) showWindow();
   win.setAlwaysOnTop(focusFull);
@@ -350,7 +362,8 @@ ipcMain.on('mini:show', (_e, on: unknown) => {
   });
   mini.setAlwaysOnTop(true, 'floating');
   mini.loadURL(devUrl ? devUrl + '?mini' : 'app://desk-watch/index.html?mini');
-  mini.once('ready-to-show', () => mini?.showInactive());
+  // A minimised window can still report "focused" when nothing else takes focus (seen 2026-11-07): not in use.
+  mini.once('ready-to-show', () => { if (!win.isFocused() || win.isMinimized()) mini?.showInactive(); });
   let saveId: ReturnType<typeof setTimeout> | undefined;
   mini.on('move', () => {
     clearTimeout(saveId);

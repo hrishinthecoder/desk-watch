@@ -11,7 +11,7 @@ import {
   listTasks, saveTask, deleteTask, listRoutines, saveRoutine, deleteRoutine, listSubjects, saveSubject, deleteSubject, completeTask,
   uncompleteTask, reorderTasks,
 } from '../electron/db';
-import { QUICK_ADD } from '../electron/blocklist';
+import { listForSite, QUICK_ADD } from '../electron/blocklist';
 
 const tmpFile = () => join(mkdtempSync(join(tmpdir(), 'deskwatch-')), 'deskwatch.db');
 
@@ -174,7 +174,11 @@ describe('Stage D storage', () => {
     expect(getBlocklist(db)).toContainEqual({ list: 'blocked', kind: 'site', pattern: 'netflix.com' });
     pickSet(db, 2);
     const exam = getBlocklist(db);
-    for (const c of QUICK_ADD) for (const p of c.sites) expect(exam).toContainEqual({ list: 'blocked', kind: 'site', pattern: p });
+    // Exam mode = the 7 quick-add cards of Stage D2 (owner, 2026-10-10). The 0.1.2 short-video cards came later and are
+    // not added to anyone's Exam mode (no migration); Instagram and Facebook Reels are covered by their whole site.
+    const D2 = ['Instagram', 'Facebook', 'TikTok', 'YouTube Shorts', 'X', 'Reddit', 'Netflix'];
+    for (const c of QUICK_ADD.filter((c) => D2.includes(c.name))) for (const p of c.sites) expect(exam).toContainEqual({ list: 'blocked', kind: 'site', pattern: p });
+    for (const p of ['instagram.com/reel', 'facebook.com/reels']) expect(listForSite(exam, `https://${p}/x`)).toBe('blocked');
     expect(exam).toContainEqual({ list: 'productive', kind: 'site', pattern: 'youtube.com' });
     pickSet(db, 3);
     expect(getBlocklist(db).filter((e) => e.list === 'blocked').map((e) => e.pattern).sort())

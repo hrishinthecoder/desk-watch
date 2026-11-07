@@ -54,8 +54,9 @@ describe('A3: head down on the desk', () => {
   it('a book or calculator held in front of the face (hands in view) is not head down', () => {
     expect(run(30, (t) => (t >= 2000 ? { pitch: null, lids: null, hands: 2 } : {})).ever('SLEEPY')).toBe(false);
   });
-  it('the face seen again restarts the count', () => {
-    expect(run(30, (t) => (t >= 2000 && t % 10000 !== 0 ? { pitch: null, lids: null } : {})).ever('SLEEPY')).toBe(false);
+  it('the face seen again (for more than a glimpse) restarts the count', () => {
+    expect(run(30, (t) => (t >= 2000 && t % 10000 >= 3000 ? { pitch: null, lids: null } : {})).ever('SLEEPY')).toBe(false); // looks up 3 s every 10 s
+    expect(run(30, (t) => (t >= 2000 && t % 10000 !== 0 ? { pitch: null, lids: null } : {}), { ...TH, headDownGapSec: 0 }).ever('SLEEPY')).toBe(false); // 0.1.1: one check
   });
   it('leaving the desk is Away, never sleepy', () => {
     const { stateAt, ever } = run(30, (t) => (t >= 2000 ? { person: false, pitch: null, lids: null } : {}));
@@ -71,6 +72,39 @@ describe('A3: head down on the desk', () => {
     const { stateAt, ever } = run(25, (t) => (t >= 2000 ? { pitch: null, lids: null } : {}), { ...TH, sleepyAlarm: false });
     expect(ever('SLEEPY')).toBe(false);
     expect(stateAt(23)).toBe('DOWN');
+  });
+});
+
+describe('0.1.2: eyes gap, leaning back, phone smoothing', () => {
+  it('with sleepyGapSec, eyes read as open for one check (glasses flicker) do not restart the count', () => {
+    const flicker = (t: number) => ({ lids: t >= 2000 && t % 2000 !== 0 ? 0.7 : 0.1 }); // one open check every 2 s
+    expect(run(12, flicker, { ...TH, sleepyGapSec: 0 }).ever('SLEEPY')).toBe(false);
+    expect(run(12, flicker, { ...TH, sleepyGapSec: 0.5 }).stateAt(9)).toBe('SLEEPY');
+  });
+  it('…but slow blinks (eyes open 1.8 s between) still never ring', () => {
+    expect(run(30, (t) => ({ lids: t % 5000 < 3200 ? 0.77 : 0.1 }), { ...TH, sleepyGapSec: 0.5 }).ever('SLEEPY')).toBe(false);
+  });
+  it('head on the desk: losing you for ~6 s, or a glimpse of the face, does not restart the count (owner\'s missed clip)', () => {
+    const desk = (t: number) => (t < 2000 ? {} : t >= 6000 && t < 12000 ? { pitch: null, lids: null, person: false } : t >= 13000 && t < 13400 ? {} : { pitch: null, lids: null });
+    expect(run(25, desk, { ...TH, headDownGapSec: 0 }).ever('SLEEPY')).toBe(false);
+    expect(run(25, desk).stateAt(18)).toBe('SLEEPY'); // default gap 8 s
+    // leaving for good still becomes Away, never sleepy
+    const { stateAt, ever } = run(30, (t) => (t >= 2000 ? { person: false, pitch: null, lids: null } : {}));
+    expect(ever('SLEEPY')).toBe(false);
+    expect(stateAt(25)).toBe('AWAY');
+  });
+  it('leaning back (head tilted up past leanPitch, face seen) for 50 s → SLEEPY; 49 s is not; looking up a moment never', () => {
+    const { stateAt } = run(60, (t) => (t >= 2000 ? { pitch: -28 } : {}));
+    expect(stateAt(51)).toBe('FOCUSED');
+    expect(stateAt(52)).toBe('SLEEPY');
+    expect(run(60, (t) => ({ pitch: t % 20000 < 10000 ? -28 : 5 })).ever('SLEEPY')).toBe(false);
+    expect(run(60, () => ({ pitch: -15 })).ever('SLEEPY')).toBe(false); // above leanPitch (-20)
+  });
+  it('phone smoothing: stray single high checks (every 1.4 s) ring without it, not with it; a real pickup still rings', () => {
+    const stray = (t: number) => ({ phone: t % 1400 === 0 ? 0.9 : 0.05 });
+    expect(run(10, stray).ever('PHONE')).toBe(true);
+    expect(run(10, stray, { ...TH, phoneSmoothSec: 1 }).ever('PHONE')).toBe(false);
+    expect(run(10, (t) => ({ phone: t >= 2000 ? 0.7 : 0 }), { ...TH, phoneSmoothSec: 1 }).stateAt(6)).toBe('PHONE');
   });
 });
 

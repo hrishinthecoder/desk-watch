@@ -221,6 +221,14 @@ main.app:has(> .study-grid) { grid-template-columns: 260px minmax(0, 1fr) 260px;
 .study-grid { display: contents; }
 main.app:has(> .study-grid) > .stage:not(.offscreen) { grid-area: cam; }
 .stage .note { font-size: 12px; margin: 6px 0 0; color: var(--text-3); }
+/* Detection overlay (0.1.2): the numbers behind the boxes, below the picture */
+.stage .det-toggle { min-height: 32px; margin-top: 6px; font-size: 13px; }
+.det-overlay { margin: 6px 0 0; padding: 8px 10px; border-radius: var(--radius); background: var(--surface); font-size: 12px;
+  font-variant-numeric: tabular-nums; display: grid; gap: 2px; }
+.det-overlay div { display: flex; gap: 8px; }
+.det-overlay dt { color: var(--text-2); min-width: 120px; }
+.det-overlay dd { margin: 0; }
+.det-overlay .hot dd { color: var(--warn, #f5a524); font-weight: 600; }
 .cam-tile { grid-area: cam; height: 120px; width: 100%; background: var(--surface); color: var(--text-2); font-weight: 400; font-size: 13px;
   display: flex; align-items: center; justify-content: center; gap: 8px; }
 .study-left { grid-area: left; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
@@ -791,6 +799,23 @@ button.tick, .pomo-picker button, .task-row .move button, .task-card .card-move 
 .task-row:hover { background: var(--raised); }
 .task-row.selected { background: var(--raised); border-color: var(--accent); }
 .task-row .start { min-height: 36px; border-radius: var(--r-input); }
+/* 0.1.2: delete on the row (shown on hover / keyboard focus), compact rows (Settings → App → Task rows), find box */
+.task-row .row-delete { min-height: 0; padding: 4px; border: 0; background: transparent; color: var(--text-2); opacity: 0; }
+.task-row:hover .row-delete, .task-row:focus-within .row-delete, .task-row:focus .row-delete { opacity: 1; }
+.task-row .row-delete:hover { color: var(--text); background: var(--surface-2); }
+.task-row .row-delete svg { width: 18px; height: 18px; }
+.compact-rows .task-rows { gap: 4px; }
+.compact-rows .task-row { padding: 5px 10px; gap: 8px; }
+.compact-rows .task-row .task-title { font-size: 14px; }
+.compact-rows .task-row .task-meta { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compact-rows .task-main { flex-direction: row; align-items: baseline; gap: 12px; }
+.compact-rows .task-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
+.compact-rows .task-row .tick { width: 18px; height: 18px; }
+.compact-rows .task-row .start { min-height: 28px; padding: 0 10px; }
+.find-box { display: flex; align-items: center; gap: var(--s2); margin: var(--s1) 0; }
+.find-box input { flex: 1; max-width: 360px; min-height: 36px; }
+.estimate-hint { font-size: 12px; }
+.privacy-line { padding: 10px 12px; border-radius: var(--radius); background: var(--accent-soft); }
 .task-panel { background: var(--raised); border-radius: var(--radius); }
 /* Board */
 .board .col, .week .col { border: 0; background: var(--surface); padding: 10px; }

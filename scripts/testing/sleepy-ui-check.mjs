@@ -12,7 +12,7 @@ const box = (text) => `[...document.querySelectorAll('.settings label.check')].f
 await p.click('Settings', 'nav.tabs .pill-tabs > button');
 await sleep(800);
 ok('Settings → Sessions has "Sleepy alarm", ticked by default', (await p.ev(`return ${box('Sleepy alarm')}?.querySelector('input').checked ?? null`)) === true, null);
-ok('it says the two times', /eyes closed 6 s, or head down on the desk 15 s/.test(await p.ev(`return ${box('Sleepy alarm')}?.textContent ?? ''`)), await p.ev(`return ${box('Sleepy alarm')}?.textContent ?? ''`));
+ok('it says the three times (0.1.2: leaning back)', /eyes closed 6 s, head down on the desk 15 s, or leaning back 50 s/.test(await p.ev(`return ${box('Sleepy alarm')}?.textContent ?? ''`)), await p.ev(`return ${box('Sleepy alarm')}?.textContent ?? ''`));
 await p.ev(`${box('Sleepy alarm')}.querySelector('input').click(); return 1`);
 await sleep(800);
 ok('unticking saves sleepyAlarm = false', (await p.ev('return window.deskwatch.getSettings().sleepyAlarm')) === false, await p.ev('return window.deskwatch.getSettings()'));

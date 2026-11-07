@@ -51,3 +51,24 @@ describe('calibration finished sound', () => {
     expect(tones[0].peak).toBeCloseTo(0.2);
   });
 });
+
+describe('task done sound (0.1.2)', () => {
+  it('three soft rising sine notes; nothing when switched off or at volume 0', async () => {
+    const { playTaskDone, taskSound } = await import('../src/session/sounds');
+    tones.length = 0;
+    taskSound.on = true; taskSound.volume = 0.8;
+    playTaskDone();
+    expect(tones.map((t) => t.type)).toEqual(['sine', 'sine', 'sine']);
+    expect(tones[0].freq).toBeLessThan(tones[2].freq);
+    expect(Math.max(...tones.map((t) => t.peak))).toBeCloseTo(0.2);
+
+    tones.length = 0;
+    taskSound.on = false;
+    playTaskDone();
+    expect(tones).toHaveLength(0);
+
+    taskSound.on = true; taskSound.volume = 0;
+    playTaskDone();
+    expect(tones).toHaveLength(0);
+  });
+});

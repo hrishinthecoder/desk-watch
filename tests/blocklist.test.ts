@@ -75,6 +75,14 @@ describe('Stage D2: editing', () => {
     expect(listForSite(l, 'https://www.youtube.com/shorts/abc')).toBe('blocked');
     expect(listForSite(l, 'https://www.youtube.com/watch?v=1')).toBe('productive');
   });
+  it('0.1.2: Reels and Spotlight blocked, the rest of Instagram, Facebook and Snapchat still open', () => {
+    let l: typeof DEFAULT_LIST = [];
+    for (const name of ['Instagram Reels', 'Facebook Reels', 'Snapchat Spotlight']) l = toggleQuick(l, QUICK_ADD.find((c) => c.name === name)!);
+    for (const u of ['https://www.instagram.com/reels/', 'https://www.instagram.com/reel/C1abc/', 'https://www.facebook.com/reel/123',
+      'https://www.facebook.com/reels/', 'https://www.snapchat.com/spotlight/x']) expect(listForSite(l, u)).toBe('blocked');
+    for (const u of ['https://www.instagram.com/', 'https://www.instagram.com/direct/inbox/', 'https://www.instagram.com/reelsfan/',
+      'https://www.facebook.com/groups/1', 'https://www.facebook.com/messages/', 'https://www.snapchat.com/']) expect(listForSite(l, u)).toBe(null);
+  });
   it('during a session the list may only gain blocked entries', () => {
     const before = [site('blocked', 'a.com'), site('productive', 'b.com')];
     expect(onlyAddsBlocked(before, [...before, app('blocked', 'steam')])).toBe(true);

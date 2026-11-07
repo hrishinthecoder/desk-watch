@@ -148,7 +148,9 @@ export function createPhoneSignals() {
     // The object veto applies here too: a calculator held against the cheek is not a call.
     // A hand at the ear alone can be a hand resting on the head; with callBoxMin > 0 it also needs
     // phone evidence at that hand: a phone box touching it, or the object model naming a phone.
-    const phoneAt = (k: number) => cfg.callBoxMin <= 0 || kinds[k] === 'phone' ||
+    // 0.1.2 (owner: "I put my hand on my ears, just that" rang a call): with callNeedsBox the object model's "phone"
+    // alone is not enough, a detected phone box must touch that hand.
+    const phoneAt = (k: number) => cfg.callBoxMin <= 0 || (!cfg.callNeedsBox && kinds[k] === 'phone') ||
       [...i.fullPhones, ...cropPhones].some((b) => b.score >= cfg.callBoxMin && overlaps(handRects[k], b));
     const call = face !== null && (
       i.hands.some((h, k) => !notPhone(k) && phoneAt(k) && handAtEar(h, face, cfg.earReach, i.W, i.H, cfg.earSide)) ||

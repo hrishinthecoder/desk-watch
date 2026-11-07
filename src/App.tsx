@@ -4,7 +4,7 @@ import { Planner, ReminderBar } from './screens/Planner';
 import { BlockWarning } from './screens/BlockWarning';
 import type { Prefill } from './screens/Study';
 import { useDetection, type Live } from './detection/engine';
-import { Debug, useBoxes } from './screens/Debug';
+import { Debug, DetectOverlay, useBoxes } from './screens/Debug';
 import { History } from './screens/History';
 import { SettingsScreen } from './screens/Settings';
 import { Study } from './screens/Study';
@@ -18,6 +18,7 @@ import { Tour } from './screens/Tour';
 import { Focus, useFocus, useLightTheme } from './screens/Focus';
 import { backgroundColor } from './state/focus';
 import { usePlanner } from './screens/Planner';
+import { taskSound } from './session/sounds';
 import { setLang, t as tr, tk } from '../electron/i18n';
 
 type Tab = 'study' | 'planner' | 'history' | 'settings' | 'debug';
@@ -27,6 +28,7 @@ const TABS: [Tab, string][] = [['study', tk('Study')], ['planner', tk('Planner')
 export function App() {
   const [settings, setSettingsState] = useState(loadSettings);
   setLang(settings.language); // before anything below is drawn: every t() in this render uses it
+  taskSound.on = settings.taskSound; taskSound.volume = settings.alarmVolume; // read by playTaskDone()
   const latest = useRef(settings); // for saves from async code and timers
   const setSettings = (s: Settings) => { latest.current = s; saveSettings(s); setSettingsState(s); };
   const patch = (p: Partial<Settings>) => setSettings({ ...latest.current, ...p });
@@ -150,6 +152,9 @@ export function App() {
             <video ref={det.videoRef} muted playsInline />
             <canvas ref={canvas} />
           </div>
+          {withCamera && !setup && <button className="quiet det-toggle" aria-pressed={settings.detectOverlay} onClick={() => patch({ detectOverlay: !settings.detectOverlay })}>
+            {settings.detectOverlay ? tr('Hide detection numbers') : tr('Show detection numbers')}</button>}
+          {withCamera && settings.detectOverlay && <DetectOverlay live={det.live} s={settings} />}
           <p className="note">{tr('Camera images stay on this computer. Nothing is recorded or sent, except test clips you record yourself.')}</p>
           {det.error && <p className="warn">{det.error}</p>}
           {camProblem && <p className="warn">{camProblem.title}. {camProblem.advice}</p>}
@@ -160,7 +165,7 @@ export function App() {
                                    onSettings={() => setTab('settings')} onPlanner={() => setTab('planner')} onFocus={focus.open}
                                    cameraShown={cameraShown} onToggleCamera={() => setCameraShown(!cameraShown)}
                                    cameraProblem={camProblem} onRetryCamera={det.retryCamera} />}
-        {!setup && tab === 'planner' && <Planner onOpenBlock={openBlock} onStartTask={startTask} weekStart={settings.weekStart} pomoMin={settings.pomoMin} dailyPomos={settings.dailyPomos} />}
+        {!setup && tab === 'planner' && <Planner onOpenBlock={openBlock} onStartTask={startTask} weekStart={settings.weekStart} pomoMin={settings.pomoMin} dailyPomos={settings.dailyPomos} density={settings.density} />}
         {!setup && tab === 'history' && <History onStudy={() => setTab('study')} weekStart={settings.weekStart} pomoMin={settings.pomoMin} />}
         {!setup && tab === 'settings' && <SettingsScreen power={det.power} settings={settings} setSettings={setSettings} sessionActive={active} onDataChanged={() => location.reload()} />}
         {!setup && tab === 'debug' && <Debug live={det.live} settings={settings} setSettings={setSettings} listeners={det.listeners} videoRef={det.videoRef}

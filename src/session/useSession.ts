@@ -185,7 +185,7 @@ export function useSession(live: Live | null, settings: Settings) {
       r.alarm = alarm;
       if (r.phase === 'running' && screenRef.current.missingExtension && !r.warnedExtension) {
         r.warnedExtension = true;
-        db().attention(tr('Desk Watch: browser extension not connected'), tr('Sites cannot be blocked in this browser. Set up the extension in Settings → Blocker mode.'));
+        db().attention(tr('Desk Watch: browser extension not connected'), tr('Sites cannot be blocked in this browser. Set up the extension in Settings → Advanced → Browser connection.'));
       }
       if (alarm && t - r.lastBeep >= ALARM_EVERY_MS) {
         r.lastBeep = t;
