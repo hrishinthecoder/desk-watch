@@ -45,6 +45,10 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
   Head down on the desk and leaning back are caught. A phone lying flat on the desk can be counted as sleepy.
 - No Firefox support for blocking. Mac and Linux are not supported.
 
+## Feedback
+
+Used Desk Watch for a session? [Answer 3 quick questions](https://forms.gle/HahLMNuUL9vcB3sU9). It takes a minute, needs no account, and tells me what to fix first. Found a bug? Open an [issue](https://github.com/hrishinthecoder/desk-watch/issues).
+
 ## Build from source
 
 Needs [Node.js](https://nodejs.org).
