@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { bridge } from './bridge';
 import { Planner, ReminderBar } from './screens/Planner';
 import { BlockWarning } from './screens/BlockWarning';
+import { EyeRestBar } from './screens/EyeRestBar';
 import type { Prefill } from './screens/Study';
 import { useDetection, type Live } from './detection/engine';
 import { Debug, DetectOverlay, useBoxes } from './screens/Debug';
@@ -17,6 +18,7 @@ import { FirstRun } from './screens/FirstRun';
 import { Tour } from './screens/Tour';
 import { Focus, useFocus, useLightTheme } from './screens/Focus';
 import { backgroundColor } from './state/focus';
+import { taskbarOf } from './state/taskbar';
 import { usePlanner } from './screens/Planner';
 import { taskSound } from './session/sounds';
 import { setLang, t as tr, tk } from '../electron/i18n';
@@ -40,6 +42,10 @@ export function App() {
   const [prefill, setPrefill] = useState<Prefill | null>(null);
   const focus = useFocus(session, settings, det.live, patch); // Focus mode (E4 Part 2)
   const planner = usePlanner(); // today's tasks for Focus mode
+  // Time left on the taskbar button and the tray tooltip; sent only when it changes (a percent or a minute).
+  const bar = taskbarOf({ phase: session.phase, practice: !!session.opts.practice, paused: session.activity === 'PAUSED', alarm: session.alarm,
+    focusedMs: session.focusedMs, goalMs: session.goalMs, breakLeftMs: session.breakLeftMs }, focus.brk && { leftMs: focus.brk.endsAt - Date.now(), over: focus.brk.over });
+  useEffect(() => { bridge().sessionProgress(bar); }, [JSON.stringify(bar)]);
 
   // A routine block (clicked in the Planner, or its reminder clicked): fill in the Study tab.
   // Never during a session, and never starts one: the owner presses Start.
@@ -139,11 +145,14 @@ export function App() {
             {tab !== 'debug' && <button role="menuitem" autoFocus onClick={() => { setHelp(false); setTourId(tab as TourId); }}>{tr('Tour of this screen')}</button>}
             <button role="menuitem" disabled={active} title={active ? tr('End your session first') : undefined}
                     onClick={() => { setHelp(false); goSetup('welcome'); }}>{tr('Run setup again')}</button>
+            <button role="menuitem" title={tr('Opens a form in your browser. Desk Watch itself sends nothing.')}
+                    onClick={() => { setHelp(false); bridge().openFeedback(); }}>{tr('Send feedback')}</button>
           </div>}
         </div>
       </nav>}
       <ReminderBar volume={settings.alarmVolume} onReady={openBlock} />
       <BlockWarning screen={session.screen} running={session.phase === 'running'} />
+      {focus.view !== 'full' && <EyeRestBar leftMs={session.eyeRestMs} onSkip={session.skipEyeRest} />}
       {tourId && <Tour key={tourId} id={tourId} onEnd={endTour} />}
       <main className={withCamera ? `app${!setup && tab === 'debug' ? ' sticky-camera' : ''}` : `app single${!setup && (tab === 'planner' || tab === 'history' || tab === 'settings') ? ' wide' : ''}`}>
         {/* The camera keeps running on every tab (the session needs it); off-tab it is only moved out of view. */}

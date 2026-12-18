@@ -49,7 +49,8 @@ await sleep(4000); // a few alarm repeats
 const during = await calls();
 ok('during the alarm the window does not leave full screen, restore or minimise', !during.some((c) => /setFullScreen\(false\)|restore|minimize|hide/.test(c)), during);
 ok('…and the alarm does not move the window at all (it is already full screen and on top)', !during.some((c) => c === 'show()' || c === 'focus()' || c.startsWith('setAlwaysOnTop')), during);
-ok('…and the title bar is not repainted in full screen', !during.some((c) => c.startsWith('setTitleBarOverlay')), during);
+// Once is right (the alarm's own colour, main.ts paintOverlay); the old bug repainted it at every alarm repeat.
+ok('…and the title bar is repainted at most once, not at every alarm repeat', during.filter((c) => c.startsWith('setTitleBarOverlay')).length <= 1, during);
 ok('the session keeps running', (await p.ev(`return [...document.querySelectorAll('.focus button')].some((b) => b.textContent === 'Pause')`)), null);
 await p.click('Pause', '.focus.alarm-screen button'); await sleep(1200);
 ok('Pause on the alarm: back to Focus mode (paused), still full screen, tab unchanged',
@@ -69,10 +70,19 @@ await p.click('Pause', '.focus.alarm-screen button'); await sleep(800);
 await p.click('Exit', '.focus-exit'); await sleep(400);
 await p.click('Keep going', '.focus-dialog button'); await sleep(2500);
 ok('paused → mini timer (left full screen once)', (await calls()).includes('setFullScreen(false)') && !(await focusShown()), await calls());
+// × first (0.1.3): a hidden mini timer must not change how the alarm comes back. Switching away from the main window
+// (its "blur") normally shows the mini timer: before × it must, after × it must not.
+const WINS = `const all = require('electron').BrowserWindow.getAllWindows(); const mini = all.find((x) => x.webContents.getURL().includes('?mini')); const win = all.find((x) => x !== mini);`;
+const miniVisible = () => main(`(() => { ${WINS} win.emit('blur'); return mini ? mini.isVisible() : 'no mini timer'; })()`);
+const shownBefore = await miniVisible();
+ok('the mini timer is on screen before ×', shownBefore === true, shownBefore);
+await main(`(() => { require('electron').ipcMain.emit('mini:action', {}, 'close'); return 1; })()`); await sleep(300);
+const shownAfter = await miniVisible();
+ok('× hides it, and switching windows does not bring it back', shownAfter === false, shownAfter);
 await clear();
 await main(`(() => { require('electron').ipcMain.emit('mini:action', {}, 'toggle'); return 1; })()`); await sleep(4000);
 const back = await calls();
-ok('from the mini timer the alarm brings full-screen Focus mode back', (await focusAlarm()) && back.includes('setFullScreen(true)'), [await focusAlarm(), back]);
+ok('after ×, the alarm still brings full-screen Focus mode back', (await focusAlarm()) && back.includes('setFullScreen(true)'), [await focusAlarm(), back]);
 ok('…with one window change: restored at most once, never back out of full screen', back.filter((c) => c === 'restore()').length <= 1 && !back.includes('setFullScreen(false)') && !back.includes('minimize()'), back);
 ok('…and only Focus mode moves the window (shown once, not also by the alarm)', back.filter((c) => c === 'show()').length === 1 && back.filter((c) => c === 'setFullScreen(true)').length === 1, back);
 ok('the tab under Focus mode did not change', (await tab())?.startsWith('Study'), await tab());

@@ -1,0 +1,53 @@
+{
+  "_about": "Parts of a page Desk Watch hides during a study session when the short-video card (or the whole site) is blocked. One CSS selector per line; a selector that stops working (a site changed its code) only drops itself. Edit this file and reload the extension. Prefer links (href) and labels over class names: class names change often. YouTube's Shorts filter button has only its text, so content.js marks it with data-desk-watch-shorts.",
+  "instagram-reels": {
+    "hosts": ["instagram.com"],
+    "selectors": [
+      "a[href*='/reels/']",
+      "a[href$='/reels']",
+      "a[href*='/reel/']",
+      "article:has(a[href*='/reel/'])",
+      "a:has(svg[aria-label='Reels'])"
+    ]
+  },
+  "facebook-reels": {
+    "hosts": ["facebook.com"],
+    "selectors": [
+      "a[href='/reel/']",
+      "a[href^='/reel/?']",
+      "a[href='https://www.facebook.com/reel/']",
+      "a[href^='https://www.facebook.com/reel/?']",
+      "a[role='tab'][href*='reels']",
+      "a[aria-label='Reels']",
+      "div[aria-label='Reels']",
+      "div[aria-label='Reels and short videos']",
+      "div[aria-posinset]:has(div[aria-label='Reels'], div[aria-label='Reels and short videos'])",
+      "div[aria-posinset]:is(:not([role]), [role='article']):has(a[href*='/reel/']:not([aria-posinset] [role='article'] a, [data-ad-rendering-role='story_message'] a, [data-ad-preview='message'] a, [data-ad-comet-preview='message'] a)):not(:has(a[href*='/posts/'], a[href*='/permalink'], a[href*='story_fbid='], a[href*='/photo'], a[href*='/videos/']))"
+    ]
+  },
+  "youtube-shorts": {
+    "hosts": ["youtube.com"],
+    "selectors": [
+      "ytd-guide-entry-renderer:has(a[title='Shorts'])",
+      "ytd-mini-guide-entry-renderer[aria-label='Shorts']",
+      "ytd-mini-guide-entry-renderer:has(a[title='Shorts'], a[href^='/shorts'])",
+      "yt-chip-cloud-chip-renderer[data-desk-watch-shorts]",
+      "ytd-rich-shelf-renderer[is-shorts]",
+      "ytd-reel-shelf-renderer",
+      "ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts])",
+      "ytd-rich-item-renderer:has(a[href^='/shorts/'])",
+      "ytd-video-renderer:has(a[href^='/shorts/'])",
+      "grid-shelf-view-model:has(a[href^='/shorts/'])",
+      "yt-tab-shape[tab-title='Shorts']",
+      "ytm-reel-shelf-renderer",
+      "ytm-pivot-bar-item-renderer:has(.pivot-shorts)"
+    ]
+  },
+  "snapchat-spotlight": {
+    "hosts": ["snapchat.com"],
+    "selectors": [
+      "a[href^='/spotlight']",
+      "a[href*='snapchat.com/spotlight']"
+    ]
+  }
+}

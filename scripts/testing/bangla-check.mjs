@@ -31,6 +31,7 @@ const leftover = async (where) => {
   const words = (await english()).filter((w) => !keep.has(w.toLowerCase()) && !/^[A-Z]$/.test(w));
   ok(`${where}: no English words left`, words.length === 0, words);
 };
+const MONTH = /জানু|ফেব|মার্চ|এপ্রিল|মে|জুন|জুল|আগ|সেপ্টে|অক্টো|নভে|ডিসে/; // any month: this check once failed every December
 const bnDigits = (s) => /[০-৯]/.test(s ?? '') && !/[0-9]/.test(s ?? '');
 
 await main(`(() => { const { ipcMain } = require('electron'); globalThis.__fwReal = ipcMain.listeners('focus:window'); globalThis.__fw = [];
@@ -61,12 +62,12 @@ await leftover('Study');
 await p.click('পরিকল্পনা');
 await sleep(600);
 const meta = await p.ev(`return [...document.querySelectorAll('.task-meta')].map((m) => m.textContent).join(' | ')`);
-ok('Planner: list names, stats and dates in Bangla', (await p.text('.todo-main h2')) === 'আজ' && bnDigits(await p.text('.stats-row dd')) && /অক্টো|নভে|সেপ্টে/.test(meta), [await p.text('.todo-main h2'), await p.text('.stats-row dd'), meta]);
+ok('Planner: list names, stats and dates in Bangla', (await p.text('.todo-main h2')) === 'আজ' && bnDigits(await p.text('.stats-row dd')) && MONTH.test(meta), [await p.text('.todo-main h2'), await p.text('.stats-row dd'), meta]);
 await shot(p, join(out, 'light-bn-todo.png'));
 await leftover('Planner');
 await p.click('দিন', '[aria-label="দেখার ধরন"] button');
 await sleep(500);
-ok('Day view: Bangla date title and hours', /অক্টোবর|নভেম্বর|সেপ্টেম্বর/.test((await p.text('.day-nav h3')) ?? '') && bnDigits(await p.text('.day-hours span')), [await p.text('.day-nav h3'), await p.text('.day-hours span')]);
+ok('Day view: Bangla date title and hours', MONTH.test((await p.text('.day-nav h3')) ?? '') && bnDigits(await p.text('.day-hours span')), [await p.text('.day-nav h3'), await p.text('.day-hours span')]);
 await p.click('সপ্তাহ', '[aria-label="দেখার ধরন"] button');
 ok('Week view: Bangla weekday names', /রবি|সোম/.test((await p.ev(`return [...document.querySelectorAll('.week h3')].map((h) => h.textContent).join(' ')`)) ?? ''), await p.ev(`return [...document.querySelectorAll('.week h3')].map((h) => h.textContent).join(' ')`));
 
@@ -128,3 +129,4 @@ await p.settings({ theme: 'light' });
 await main(`(() => { const { ipcMain } = require('electron'); ipcMain.removeAllListeners('focus:window'); for (const f of globalThis.__fwReal) ipcMain.on('focus:window', f); return 1; })()`);
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

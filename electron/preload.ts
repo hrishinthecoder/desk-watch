@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('deskwatch', {
   sessionEvent: (id: number, type: string, at: number) => ipcRenderer.invoke('session:event', id, type, at),
   sessionFinish: (id: number, at: number, early: boolean) => ipcRenderer.invoke('session:finish', id, at, early),
   range: (from: number, to: number) => ipcRenderer.invoke('db:range', from, to),
+  sessionProgress: (b: object | null) => ipcRenderer.send('session:progress', b),
   attention: (title: string, body: string) => ipcRenderer.send('attention', title, body),
 
   getLogin: () => ipcRenderer.invoke('login:get'),
@@ -43,6 +44,7 @@ contextBridge.exposeInMainWorld('deskwatch', {
   openExtensionFolder: () => ipcRenderer.invoke('screen:open-extension-folder'),
   windowsToastsOff: () => ipcRenderer.invoke('windows:toasts-off'),
   openDoNotDisturb: () => ipcRenderer.invoke('windows:open-dnd'),
+  openFeedback: () => ipcRenderer.invoke('feedback:open'),
   getBlocklist: () => ipcRenderer.invoke('blocklist:get'),
   setBlocklist: (entries: object[]) => ipcRenderer.invoke('blocklist:set', entries),
   blockSets: () => ipcRenderer.invoke('blocksets:get'),
@@ -74,6 +76,7 @@ contextBridge.exposeInMainWorld('deskwatch', {
   reorderTasks: (ids: number[]) => ipcRenderer.invoke('planner:reorder', ids),
   subjects: () => ipcRenderer.invoke('planner:subjects'),
   saveSubject: (name: string, id?: number) => ipcRenderer.invoke('planner:save-subject', name, id),
+  setSubjectExam: (id: number, date: string | null) => ipcRenderer.invoke('planner:subject-exam', id, date),
   deleteSubject: (id: number) => ipcRenderer.invoke('planner:delete-subject', id),
   routines: () => ipcRenderer.invoke('planner:routines'),
   saveRoutine: (r: object) => ipcRenderer.invoke('planner:save-routine', r),

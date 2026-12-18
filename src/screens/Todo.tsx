@@ -6,7 +6,7 @@ import { hhmm, moved, REPEATS, type Repeat, type Subject, type Task } from '../.
 import { hms, STUDY } from '../session/accounting';
 import { estimateLine, goalLine } from '../state/day';
 import {
-  days, estMinutes, estPomos, estText, hoursMin, inList, isOverdue, listDefaults, listTasks, LISTS, minutesLeft, MAX_POMOS, parseQuick, pomosDone, progressOf, search, shortDate,
+  days, examLine, estMinutes, estPomos, estText, hoursMin, inList, isOverdue, listDefaults, listTasks, LISTS, minutesLeft, MAX_POMOS, parseQuick, pomosDone, progressOf, search, shortDate,
   type Days, type ListId,
 } from '../state/todo';
 import { n, plural, t as tr, tk } from '../../electron/i18n'; // "t" is a task in this file
@@ -58,6 +58,7 @@ export function Todo({ tasks, reload, weekStart, pomoMin, dailyPomos, onStart }:
   const d = days(new Date(), weekStart);
   const live = tasks.filter((t) => !hidden.has(t.id));
   const finding = find.trim() !== '';
+  const findRef = useRef<HTMLInputElement>(null);
   const shown = finding ? search(live, find) : listTasks(live, list, d);
   const canMove = !finding && list !== 'completed';
   const open = live.find((t) => t.id === openId) ?? null;
@@ -127,7 +128,8 @@ export function Todo({ tasks, reload, weekStart, pomoMin, dailyPomos, onStart }:
     e.preventDefault();
   };
 
-  const listName = list.startsWith('subject:') ? subjects.find((s) => `subject:${s.id}` === list)?.name ?? tr('Subject') : tr(LISTS.find(([l]) => l === list)![1]);
+  const subject = subjects.find((s) => `subject:${s.id}` === list);
+  const listName = list.startsWith('subject:') ? subject?.name ?? tr('Subject') : tr(LISTS.find(([l]) => l === list)![1]);
   const doneToday = live.filter((t) => t.done_at !== null && new Date(t.done_at).toDateString() === new Date().toDateString()).length;
   const openInList = shown.filter((t) => t.status !== 'done');
 
@@ -136,6 +138,7 @@ export function Todo({ tasks, reload, weekStart, pomoMin, dailyPomos, onStart }:
       <Lists tasks={live} d={d} list={list} setList={setList} subjects={subjects} reloadSubjects={reloadSubjects} reload={reload} pomoMin={pomoMin} />
       <section className="todo-main" aria-label={listName}>
         <h2>{listName}</h2>
+        {subject && <ExamField key={subject.id} subject={subject} today={d.today} reload={reloadSubjects} />}
         <dl className="stats-row">
           <div><dt>{tr('Estimated time')}</dt><dd>{hoursMin(minutesLeft(openInList))}</dd></div>
           <div><dt>{tr('Tasks left')}</dt><dd>{n(openInList.length)}</dd></div>
@@ -145,7 +148,7 @@ export function Todo({ tasks, reload, weekStart, pomoMin, dailyPomos, onStart }:
         </dl>
         <QuickAdd inputRef={quickRef} list={list} d={d} pomoMin={pomoMin} subjects={subjects} reloadSubjects={reloadSubjects} reload={reload} />
         <div className="find-box">
-          <input type="search" aria-label={tr('Find a task')} placeholder={tr('Find a task by name')} value={find}
+          <input ref={findRef} type="search" aria-label={tr('Find a task')} placeholder={tr('Find a task by name')} value={find}
                  onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setFind(''); }} />
           {finding && <small className="muted">{tr(plural(shown.length, '{n} task found in all lists', '{n} tasks found in all lists'), { n: shown.length })}</small>}
         </div>
@@ -157,6 +160,7 @@ export function Todo({ tasks, reload, weekStart, pomoMin, dailyPomos, onStart }:
                 onDragStart={(e) => e.dataTransfer.setData('text/plain', String(t.id))} onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => { e.preventDefault(); const id = Number(e.dataTransfer.getData('text/plain')); if (id && id !== t.id) move(id, { before: t.id }); }}>
               <button className="tick" role="checkbox" aria-checked={t.status === 'done' || ticking === t.id} aria-label={tr('Complete {title}', { title: t.title })}
+                      draggable onDragStart={(e) => { e.preventDefault(); e.stopPropagation(); }} /* a press that slides a little is still a click, not a drag of the row */
                       onClick={(e) => { e.stopPropagation(); complete(t); }} />
               <span className="task-main">
                 <span className="task-title">{t.title}</span>
@@ -174,7 +178,9 @@ export function Todo({ tasks, reload, weekStart, pomoMin, dailyPomos, onStart }:
             </li>
           ))}
         </ul>}
-        {!shown.length && <EmptyList list={list} anyTasks={tasks.length > 0} />}
+        {!shown.length && (finding && tasks.length > 0
+          ? <div className="empty"><h3>{tr('No tasks match “{q}”', { q: find.trim() })}</h3><button onClick={() => { setFind(''); findRef.current?.focus(); }}>{tr('Clear search')}</button></div>
+          : <EmptyList list={list} anyTasks={tasks.length > 0} />)}
         <p className="muted keys">{tr('Keys: N new task · Ctrl+K search · on a task: Enter open, Space complete, Delete')}</p>
       </section>
       {open && <TaskPanel key={open.id} task={open} subjects={subjects} pomoMin={pomoMin} reload={reload} onClose={() => setOpenId(null)}
@@ -214,12 +220,12 @@ function Lists({ tasks, d, list, setList, subjects, reloadSubjects, reload, pomo
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<number | null>(null);
   const [msg, setMsg] = useState('');
-  const item = (id: ListId, name: string) => {
+  const item = (id: ListId, name: string, exam: string | null = null) => {
     const ts = tasks.filter((t) => inList(t, id, d));
     const left = id === 'completed' ? 0 : minutesLeft(ts);
     return (
       <button key={id} className="list-item" aria-current={list === id ? 'true' : undefined} onClick={() => setList(id)}>
-        <span>{name}</span><small>{left ? hoursMin(left) : ''}</small><b>{n(ts.length)}</b>
+        <span>{name}{exam && <small className="exam">{exam}</small>}</span><small>{left ? hoursMin(left) : ''}</small><b>{n(ts.length)}</b>
       </button>
     );
   };
@@ -235,7 +241,7 @@ function Lists({ tasks, d, list, setList, subjects, reloadSubjects, reload, pomo
       {subjects.map((s) => renaming === s.id
         ? <NameBox key={s.id} value={s.name} label={tr('New name for {name}', { name: s.name })} onSave={(v) => save(v, s.id)} onCancel={() => setRenaming(null)} />
         : <div key={s.id} className="subject-item">
-            {item(`subject:${s.id}`, s.name)}
+            {item(`subject:${s.id}`, s.name, examLine(s.exam, d.today))}
             <span className="subject-tools">
               <button className="link" aria-label={tr('Rename {name}', { name: s.name })} onClick={() => setRenaming(s.id)}>{tr('Rename')}</button>
               <button className="link" aria-label={tr('Delete {name}', { name: s.name })} onClick={async () => {
@@ -250,6 +256,16 @@ function Lists({ tasks, d, list, setList, subjects, reloadSubjects, reload, pomo
     </nav>
   );
 }
+// The exam date of the subject being viewed, saved as it is picked; cleared = no exam.
+function ExamField({ subject, today, reload }: { subject: Subject; today: string; reload: () => Promise<void> }) {
+  const [date, setDate] = useState(subject.exam ?? ''); // own state: the box must not jump back while you type
+  return (
+    <label className="exam-field">{tr('Exam date')}
+      <input type="date" value={date} onChange={async (e) => { setDate(e.target.value); await bridge().setSubjectExam(subject.id, e.target.value || null); await reload(); }} />
+      <b>{examLine(date || null, today)}</b>
+    </label>
+  );
+}
 function NameBox({ value, label, onSave, onCancel }: { value: string; label: string; onSave: (n: string) => void; onCancel: () => void }) {
   const [v, setV] = useState(value);
   return <input className="name-box" aria-label={label} placeholder={tr('Subject name')} autoFocus value={v} onChange={(e) => setV(e.target.value)}
@@ -257,10 +273,13 @@ function NameBox({ value, label, onSave, onCancel }: { value: string; label: str
 }
 
 // One input: Enter saves into the list being viewed. Shortcuts become chips before saving.
-export function QuickAdd({ inputRef, list, d, pomoMin, subjects, reloadSubjects, reload }: {
+// note: Focus mode's quick note: no estimate, and the half-written text is kept in `draft`.
+export function QuickAdd({ inputRef, list, d, pomoMin, subjects, reloadSubjects, reload, note }: {
+  note?: { draft: React.RefObject<string>; onSaved: (title: string) => void };
   inputRef?: React.RefObject<HTMLInputElement | null>; list: ListId; d: Days; pomoMin: number; subjects: Subject[]; reloadSubjects: () => Promise<void>; reload: () => Promise<void>;
 }) {
-  const [text, setText] = useState('');
+  const [text, setTextState] = useState(note?.draft.current ?? '');
+  const setText = (s: string) => { if (note) note.draft.current = s; setTextState(s); };
   const [keep, setKeep] = useState<Set<string>>(new Set()); // "index:word" of chips turned back into text
   const [pomos, setPomos] = useState<number | null>(null);
   const [msg, setMsg] = useState('');
@@ -279,19 +298,20 @@ export function QuickAdd({ inputRef, list, d, pomoMin, subjects, reloadSubjects,
         priority: p.priority ?? 2, est_min: (p.pomos ?? pomos) ? estMinutes((p.pomos ?? pomos)!, pomoMin) : null, status: 'todo', subject_id: subjectId });
       setText(''); setKeep(new Set()); setPomos(null); setMsg('');
       await reload();
+      note?.onSaved(p.title);
     } catch (e) { setMsg(errText(e)); }
   }
   return (
     <div className="quick-add" data-tour="task-form">
-      <input ref={inputRef} className="quick-input" aria-label={tr('New task')} placeholder={tr('Add a task, e.g. “Essay #English friday ~3”')}
-             value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') setText(''); }} />
+      <input ref={inputRef} className="quick-input" autoFocus={!!note} aria-label={note ? tr('Note') : tr('New task')} placeholder={note ? tr('A thought to keep, then Enter') : tr('Add a task, e.g. “Essay #English friday ~3”')}
+             value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape' && !note) setText(''); }} />
       <div className="row quick-extras">
         {p.chips.map((c) => (
           <span key={c.kind} className="chip quick-chip">{c.label}
             <button aria-label={tr('Keep “{word}” as text', { word: words[c.i] })} onClick={() => setKeep(new Set(keep).add(`${c.i}:${words[c.i]}`))}>×</button>
           </span>
         ))}
-        {p.pomos === null && <><span className="estimate-label">{tr('Estimate')}</span><PomoPicker value={pomos} onChange={setPomos} pomoMin={pomoMin} /></>}
+        {!note && p.pomos === null && <><span className="estimate-label">{tr('Estimate')}</span><PomoPicker value={pomos} onChange={setPomos} pomoMin={pomoMin} /></>}
         {text.trim() && <small className="muted">{p.due || listDefaults(list, d).due ? tr('Enter to add') : tr('Enter to add (no due date)')}</small>}
       </div>
       {msg && <p className="warn">{msg}</p>}

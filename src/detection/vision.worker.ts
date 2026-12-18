@@ -21,7 +21,7 @@ export type FromWorker =
   | { type: 'error'; message: string }
   | { type: 'result'; result: Result; ms: number };
 export type ToWorker =
-  | { base: string; task: Task; cropModel?: CropModel; detModel?: string }
+  | { base: string; task: Task; cropModel?: CropModel; detModel?: string; noGpu?: boolean }
   | { bitmap: ImageBitmap; t: number; handPad: number };
 
 const post = (m: FromWorker) => postMessage(m);
@@ -32,7 +32,7 @@ const toBoxes = (ds: Detection[]): DetectorBox[] => ds.flatMap((x) => {
   return c && bb ? [{ label: c.categoryName, score: c.score, x: bb.originX, y: bb.originY, w: bb.width, h: bb.height }] : [];
 });
 
-async function init(base: string, task: Task, cropModel: CropModel, detModel: string) {
+async function init(base: string, task: Task, cropModel: CropModel, detModel: string, noGpu: boolean) {
   const started = performance.now();
   const fileset = await FilesetResolver.forVisionTasks(base + 'wasm', true);
   const detector = (model: string, delegate: 'GPU' | 'CPU', runningMode: 'VIDEO' | 'IMAGE', labels: string[]) =>
@@ -113,7 +113,7 @@ async function init(base: string, task: Task, cropModel: CropModel, detModel: st
 
   // Detector: GPU (~200 ms vs ~870 ms on CPU on an Intel UHD laptop). Face and hands:
   // CPU is already fast and leaves the GPU to the detector.
-  let delegate: 'GPU' | 'CPU' = task === 'detector' ? 'GPU' : 'CPU';
+  let delegate: 'GPU' | 'CPU' = task === 'detector' && !noGpu ? 'GPU' : 'CPU';
   try {
     run = await make(delegate);
   } catch (e) {
@@ -129,7 +129,7 @@ async function init(base: string, task: Task, cropModel: CropModel, detModel: st
 onmessage = async (e: MessageEvent<ToWorker>) => {
   const d = e.data;
   if ('base' in d) {
-    init(d.base, d.task, d.cropModel ?? 'lite0-cpu', d.detModel ?? 'efficientdet_lite2').catch((err) => post({ type: 'error', message: String(err) }));
+    init(d.base, d.task, d.cropModel ?? 'lite0-cpu', d.detModel ?? 'efficientdet_lite2', !!d.noGpu).catch((err) => post({ type: 'error', message: String(err) }));
     return;
   }
   const t0 = performance.now();

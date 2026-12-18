@@ -494,6 +494,11 @@ button.next-line:hover:not(:disabled) { background: var(--raised); }
 .mark-done { background: var(--surface); border-radius: var(--radius); padding: 8px 8px 8px 16px; }
 /* Reminder (accent) and the blocker's warning (amber, a triangle and the words; Stage G4) are .note-bar bars. */
 .reminder, .block-warning { flex-wrap: wrap; }
+.focus .eye-rest { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 43; margin: 0; width: min(720px, calc(100vw - 32px)); }
+.eye-rest .countdown-track { background: var(--border); }
+.eye-rest .countdown-track span { background: var(--accent); }
+.eye-rest button { white-space: nowrap; flex: none; }
+.eye-rest b { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
 .focus .block-warning { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 43; margin: 0; width: min(720px, calc(100vw - 32px)); }
 
 /* First-run setup (E2 Part 3): one step at a time, Next / Back, "Skip setup" always there. */
@@ -543,6 +548,9 @@ ol.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
 .list-item[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
 .list-item[aria-current="true"] b { color: var(--text); }
 .subject-item { position: relative; }
+.list-item .exam { display: block; white-space: nowrap; }
+.exam-field { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
+.exam-field b { color: var(--text); font-weight: 600; }
 .subject-tools { position: absolute; right: 4px; top: 100%; z-index: 2; display: none; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .subject-item:hover .subject-tools, .subject-item:focus-within .subject-tools { display: flex; }
 .subject-tools button { font-size: 13px; padding: 2px 8px; }
@@ -580,8 +588,10 @@ ol.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column;
 /* Round checkbox; ticking fills it and draws the tick (no animation with reduced motion). */
 .tick { flex: none; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--muted); background: none; position: relative; }
 .tick[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
-.tick[aria-checked="true"]::after { content: ''; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px;
-  border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.tick[aria-checked="true"]::after { content: ''; position: absolute; left: 50%; top: 44%; width: 5px; height: 10px; box-sizing: border-box;
+  border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: translate(-50%, -50%) rotate(45deg); }
+/* The click area is bigger than the circle (up to the row's edge): a near miss used to open the task instead. */
+.task-row .tick::before { content: ''; position: absolute; inset: -12px -10px -12px -12px; }
 @media (prefers-reduced-motion: no-preference) {
   .task-row.ticking .tick { animation: tick-pop 0.3s ease-out; }
   .task-row.ticking .task-title { transition: color 0.3s; color: var(--muted); }
@@ -763,7 +773,9 @@ body:has(.focus) { overflow: hidden; } /* no page scrollbar behind Focus mode */
 .mini-time b { font-size: 34px; font-weight: 500; letter-spacing: -0.02em; }
 .mini-time small { color: var(--text-2); }
 .mini.alarm .mini-time small { color: var(--alarm-text); }
-.mini-toggle { min-height: 0; border-radius: 9px; background: var(--surface-2); color: var(--text); margin-right: 4px; }
+.mini-toggle { min-height: 0; border-radius: 9px; background: var(--surface-2); color: var(--text); }
+.mini-close { flex: none; width: 28px; height: 36px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; color: var(--text-2); }
+.mini-close:hover { color: var(--text); }
 .note-bar.warn { color: var(--text); } /* not the old red .warn text: amber is the warning colour, red only for alarms */
 .focus-dialog .row { flex-wrap: wrap; }
 .focus-dialog .row button { white-space: nowrap; }
@@ -810,7 +822,7 @@ button.tick, .pomo-picker button, .task-row .move button, .task-card .card-move 
 .compact-rows .task-row .task-meta { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .compact-rows .task-main { flex-direction: row; align-items: baseline; gap: 12px; }
 .compact-rows .task-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
-.compact-rows .task-row .tick { width: 18px; height: 18px; }
+.compact-rows .task-row .tick { width: 18px; height: 18px; min-width: 18px; }
 .compact-rows .task-row .start { min-height: 28px; padding: 0 10px; }
 .find-box { display: flex; align-items: center; gap: var(--s2); margin: var(--s1) 0; }
 .find-box input { flex: 1; max-width: 360px; min-height: 36px; }

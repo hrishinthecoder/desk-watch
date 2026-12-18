@@ -1,5 +1,6 @@
 // The mini timer (E4 Part 2): its own small always-on-top window while a Focus session runs outside full screen.
-// It only shows what the main window sends; click the time to go back, the button pauses or resumes.
+// It only shows what the main window sends; click the time to go back, the button pauses or resumes,
+// × hides it (the session keeps running).
 import { useEffect, useState } from 'react';
 import { bridge, type MiniState } from '../bridge';
 import { Icon } from './icons';
@@ -20,6 +21,7 @@ export function Mini() {
         <b><ClockText text={s?.time ?? '--:--'} /></b><small>{s?.label ?? ''}</small>
       </button>
       {s?.button && <button className="mini-toggle" aria-label={t(BUTTON[s.button][1])} title={t(BUTTON[s.button][1])} onClick={() => bridge().miniAction('toggle')}><Icon name={BUTTON[s.button][0]} size={16} /></button>}
+      <button className="mini-close" aria-label={t('Hide the small timer (the session keeps running)')} title={t('Hide the small timer (the session keeps running)')} onClick={() => bridge().miniAction('close')}><Icon name="close" size={14} /></button>
     </div>
   );
 }

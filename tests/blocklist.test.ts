@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_LIST, isBrowser, listForApp, listForSite, normalizeApp, normalizeSite, onlyAddsBlocked, parseEntry, QUICK_ADD,
-  quickOn, siteOf, toggleQuick, type Entry,
+  hideList, quickOn, siteOf, toggleQuick, type Entry,
 } from '../electron/blocklist';
 
 const site = (list: Entry['list'], pattern: string): Entry => ({ list, kind: 'site', pattern });
@@ -105,5 +105,21 @@ describe('apps', () => {
     expect(isBrowser('chrome.exe')).toBe(true);
     expect(isBrowser('msedge.exe')).toBe(true);
     expect(isBrowser('notepad.exe')).toBe(false);
+  });
+});
+
+describe('Stage I1: parts hidden inside pages', () => {
+  const card = (name: string) => toggleQuick([], QUICK_ADD.find((c) => c.name === name)!);
+  it('each short-video card hides its own part, nothing else', () => {
+    expect(hideList(card('Instagram Reels'))).toEqual(['instagram-reels']);
+    expect(hideList(card('Facebook Reels'))).toEqual(['facebook-reels']);
+    expect(hideList(card('YouTube Shorts'))).toEqual(['youtube-shorts']);
+    expect(hideList(card('Snapchat Spotlight'))).toEqual(['snapchat-spotlight']);
+    expect(hideList([])).toEqual([]);
+    expect(hideList(card('Reddit'))).toEqual([]);
+  });
+  it('a whole blocked site hides its part too; a winning productive entry keeps it', () => {
+    expect(hideList(DEFAULT_LIST)).toEqual(['instagram-reels', 'facebook-reels']);
+    expect(hideList([site('blocked', 'youtube.com'), site('productive', 'youtube.com/shorts')])).toEqual([]);
   });
 });

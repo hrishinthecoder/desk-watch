@@ -7,6 +7,7 @@ import { LEVEL_TEXT, MIN_RATE, type PowerLevel, type Rates } from '../state/powe
 import { DEFAULTS, type AlarmSound, type Settings as Config, type Theme } from '../state/config';
 import { fmtDate, LANGS, n, t, tk, weekdayName } from '../../electron/i18n';
 import { validWeekStart } from '../session/accounting';
+import { REST_EVERY_MIN } from '../state/eyerest';
 
 type Props = { settings: Config; setSettings: (s: Config) => void; sessionActive: boolean; onDataChanged: () => void;
   power: { level: PowerLevel; rates: Rates | null } };
@@ -164,6 +165,8 @@ export function SettingsScreen({ settings, setSettings, sessionActive, onDataCha
             {t('Strict mode')} <small>{t('ending a session early needs a typed sentence')}</small></label>
           <label className="check"><input type="checkbox" checked={settings.sleepyAlarm} onChange={(e) => set('sleepyAlarm', e.target.checked)} />
             {t('Sleepy alarm')} <small>{t('eyes closed {eyes} s, head down on the desk {head} s, or leaning back {lean} s (times in Advanced)', { eyes: settings.sleepySec, head: settings.headDownSec, lean: settings.leanBackSec })}</small></label>
+          <label className="check"><input type="checkbox" checked={settings.eyeRestMin > 0} onChange={(e) => set('eyeRestMin', e.target.checked ? REST_EVERY_MIN : 0)} />
+            {t('Eye-rest reminder')} <small>{t('after 20 minutes at the screen: look at something far away for 20 seconds (a bar and a soft sound, no alarm)')}</small></label>
           <label className="check"><input type="checkbox" checked={settings.routineReminders} onChange={(e) => set('routineReminders', e.target.checked)} />
             {t('Routine reminders')} <small>{t('when a block from your weekly plan starts (not during a session)')}</small></label>
           <label className="check"><input type="checkbox" checked={settings.quietSites} onChange={(e) => set('quietSites', e.target.checked)} />

@@ -43,3 +43,4 @@ for (const y of [0.25, 0.5, 0.75]) {
 }
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

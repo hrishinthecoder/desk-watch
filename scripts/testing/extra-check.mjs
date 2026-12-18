@@ -54,3 +54,4 @@ await p.settings({ weekStart: 1 });
 await main(`(() => { globalThis.__tray = null; return 1; })()`);
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

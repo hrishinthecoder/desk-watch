@@ -82,3 +82,4 @@ await p.ev(`[...document.querySelectorAll('.dock button')].find((b) => /Session 
 await p.settings({ language: 'en', quietSites: true });
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

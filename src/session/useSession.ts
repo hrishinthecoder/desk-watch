@@ -6,7 +6,8 @@ import type { Live } from '../detection/engine';
 import type { Settings } from '../state/config';
 import { ALARM, STUDY, alarmFor, observedActivity, type Activity, type Segment } from './accounting';
 import { createDrowsy } from '../state/sleepy';
-import { playAlarm, playCue, playGoal } from './sounds';
+import { createEyeRest, type EyeRest } from '../state/eyerest';
+import { playAlarm, playCue, playDone, playGoal } from './sounds';
 import type { TimerMode } from '../state/focus';
 import { alarmText } from './accounting';
 import { t as tr } from '../../electron/i18n'; // "t" is a time here
@@ -56,6 +57,10 @@ export function useSession(live: Live | null, settings: Settings) {
     if (drowsy.current(Date.now(), live.status.closure, settingsRef.current.sleepySec)) drowsyAt.current = Date.now();
   }, [live]);
 
+  // Eye-rest reminder (Stage I3): a bar, and leave to look away while it shows.
+  const eye = useRef(createEyeRest());
+  const eyeNow = useRef<EyeRest>({ leftMs: 0, mayLookAway: false, event: null });
+
   // What you are doing right now, as the session sees it.
   // While focused, the activity estimate (writing, reading...). A glance away shorter than
   // the look-away alarm time counts as idle, so it costs no study time.
@@ -63,7 +68,8 @@ export function useSession(live: Live | null, settings: Settings) {
     const l = liveRef.current;
     const r = s.current;
     if (r.holdAway && l?.frame.face) r.holdAway = false; // the camera sees you: back to normal
-    return observedActivity(r.opts.cameraMode, l && { state: l.status.state, activity: l.activity.activity, face: !!l.frame.face }, r.holdAway);
+    const a = observedActivity(r.opts.cameraMode, l && { state: l.status.state, activity: l.activity.activity, face: !!l.frame.face }, r.holdAway);
+    return a === 'LOOKING_AWAY' && eyeNow.current.mayLookAway ? 'IDLE' : a;
   };
   const db = () => (s.current.opts.practice ? NOT_SAVED : bridge());
 
@@ -155,6 +161,10 @@ export function useSession(live: Live | null, settings: Settings) {
       const r = s.current;
       const t = Date.now();
       setNow(t);
+      const rest = eyeNow.current = eye.current.step(t, settingsRef.current.eyeRestMin,
+        r.phase === 'running' && !r.opts.practice && r.cur?.activity !== 'AWAY', r.opts.plannedMin * 60_000 - focusedMs(t));
+      if (rest.event === 'start') playCue(settingsRef.current.alarmVolume);
+      if (rest.event === 'end') playDone(settingsRef.current.alarmVolume);
       if (r.phase !== 'running' && r.phase !== 'break') return;
 
       if (r.phase === 'running') {
@@ -207,6 +217,8 @@ export function useSession(live: Live | null, settings: Settings) {
     breakLeftMs: Math.max(0, r.breakEnds - now), // Infinity while paused
     alarm: r.alarm,
     drowsy: now - drowsyAt.current < 60_000, // "You look sleepy. Take a short break?"
+    eyeRestMs: r.alarm ? 0 : eyeNow.current.leftMs, // "Rest your eyes", time left; 0 = not now
+    skipEyeRest: () => { eye.current.skip(Date.now()); eyeNow.current = { leftMs: 0, mayLookAway: false, event: null }; render((n) => n + 1); },
     reachedGoal: r.reachedGoal,
     screen: screenRef.current,
     segments: r.segments,

@@ -15,7 +15,7 @@ let fails = 0;
 const ok = (name, pass, got) => { if (!pass) fails++; console.log(pass ? 'PASS' : 'FAIL', name, pass ? '' : JSON.stringify(got)); };
 const rows = () => p.ev(`return [...document.querySelectorAll('.task-row')].map((r) => r.getAttribute('aria-label'))`);
 const tasks = () => p.ev('return await window.deskwatch.tasks()');
-// By size, not title (a loaded page can change its window's title): the mini timer is 236 × 56.
+// By size, not title (a loaded page can change its window's title): the mini timer is 268 × 56.
 const MINI = `require('electron').BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.getSize()[0] < 400)`;
 const WIN = `require('electron').BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.getSize()[0] >= 400)`;
 const typeInto = async (sel, text) => {
@@ -62,6 +62,12 @@ await typeInto('.find-box input', 'lab');
 const found = await rows();
 ok('find box: "lab" shows only matching tasks, from every list', found.length >= 1 && found.every((r) => r.toLowerCase().includes('lab')) && /found in all lists/.test(await p.text('.find-box small')), [found, await p.text('.find-box small')]);
 await shot(p, join(out, 'b1-find.png'));
+await typeInto('.find-box input', 'zzqq');
+ok('find box: no match says so (not "Nothing due")', (await p.text('.empty h3')) === 'No tasks match “zzqq”', await p.text('.empty h3'));
+await shot(p, join(out, 'b1-find-none.png'));
+await p.click('Clear search', '.empty button'); await sleep(400);
+ok('Clear search: the list is back and the box has the cursor', (await rows()).length === before.length && await p.ev(`const i = document.querySelector('.find-box input'); return i.value === '' && document.activeElement === i`), await rows());
+await typeInto('.find-box input', 'lab');
 await typeInto('.find-box input', '');
 ok('clearing the box shows the list again', (await rows()).length === before.length, await rows());
 
@@ -117,7 +123,25 @@ await main(`(() => { const w = ${WIN}; w.restore(); w.show(); w.focus(); w.emit(
 ok('main window in use (focused): the mini timer hides', (await main(`String(${MINI}.isVisible())`)) === 'false', await main(`String(${MINI}.isVisible())`));
 await main(`(() => { ${WIN}.emit('blur'); return 1; })()`); await sleep(800);
 ok('main window left (blur): the mini timer comes back', (await main(`String(${MINI}.isVisible())`)) === 'true', await main(`String(${MINI}.isVisible())`));
+// × on the mini timer: a real click in its own page; it stays hidden, the session goes on, an alarm leaves the window alone.
+const inMini = (js) => main(`${MINI}.webContents.executeJavaScript(${JSON.stringify(js)})`);
+const fits = await inMini(`(() => { const r = document.querySelector('.mini-close').getBoundingClientRect(); return String(r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth); })()`);
+ok('mini timer: × is inside the small window', fits === 'true', fits);
+const clock = () => inMini(`document.querySelector('.mini-time b').textContent`);
+const t0 = await clock();
+await inMini(`document.querySelector('.mini-close').click(); 1`); await sleep(600);
+ok('× hides the mini timer', (await main(`String(${MINI}.isVisible())`)) === 'false', null);
+await main(`(() => { ${WIN}.emit('focus'); ${WIN}.emit('blur'); ${WIN}.emit('minimize'); return 1; })()`); await sleep(1200);
+ok('…and it stays hidden when you switch windows', (await main(`String(${MINI}.isVisible())`)) === 'false', null);
+ok('…while the session keeps running', (await clock()) !== t0, [t0, await clock()]);
 const endSession = () => p.ev(`window.confirm = () => true; [...document.querySelectorAll('button')].find((b) => b.textContent === 'End session')?.click(); return 1`);
+await endSession(); await sleep(1500);
+
+await p.settings({ miniTimer: true }); // reloads the page: away from the session report, back to Study's start screen
+await startFocus();
+await p.click('Keep going', '.focus-dialog button'); await sleep(2500);
+ok('leaving Focus mode again shows the mini timer again', (await main(`String(!!${MINI} && ${MINI}.isVisible())`)) === 'true', null);
+await main(`(() => { const w = ${WIN}; w.restore(); w.show(); return 1; })()`); await sleep(500);
 await endSession(); await sleep(1500);
 
 await p.settings({ miniTimer: false });

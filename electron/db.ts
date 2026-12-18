@@ -102,6 +102,8 @@ export const MIGRATIONS: string[] = [
    INSERT INTO routine_sets (id, name) SELECT 1, 'My routine' WHERE EXISTS (SELECT 1 FROM routines);
    INSERT INTO routine_log (from_date, set_id) SELECT '0000-01-01', 1 WHERE EXISTS (SELECT 1 FROM routines);
    UPDATE routines SET set_id = 1, slot = id;`,
+  // 8: an exam date per subject (Stage I3), "YYYY-MM-DD" or NULL. Older exports have no such column: no date.
+  `ALTER TABLE subjects ADD COLUMN exam TEXT;`,
 ];
 
 // Activities that count as study time (same as STUDY in src/session/accounting.ts).
@@ -420,7 +422,7 @@ export function reorderTasks(db: DatabaseSync, ids: number[]) {
   transaction(db, () => { for (const [id, sort] of reorder(ids, tasks)) upd.run(sort, id); });
 }
 
-export const listSubjects = (db: DatabaseSync) => db.prepare('SELECT id, name, sort FROM subjects ORDER BY sort, id').all() as Subject[];
+export const listSubjects = (db: DatabaseSync) => db.prepare('SELECT id, name, sort, exam FROM subjects ORDER BY sort, id').all() as Subject[];
 // A new subject (no id) or a new name. Returns the problem, or null when saved.
 export function saveSubject(db: DatabaseSync, name: string, id?: number): string | null {
   const n = name.trim().replace(/^#/, '').trim().slice(0, 40);
@@ -430,6 +432,7 @@ export function saveSubject(db: DatabaseSync, name: string, id?: number): string
   else db.prepare('INSERT INTO subjects (name, sort) VALUES (?, (SELECT COALESCE(MAX(sort), 0) + 1 FROM subjects))').run(n);
   return null;
 }
+export const setSubjectExam = (db: DatabaseSync, id: number, date: string | null) => { db.prepare('UPDATE subjects SET exam = ? WHERE id = ?').run(date, id); };
 // Its tasks stay, without a subject (ON DELETE SET NULL).
 export const deleteSubject = (db: DatabaseSync, id: number) => { db.prepare('DELETE FROM subjects WHERE id = ?').run(id); };
 

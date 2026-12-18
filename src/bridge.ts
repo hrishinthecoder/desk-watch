@@ -1,5 +1,6 @@
 import type { Block, RoutineSet, Slot } from '../electron/routines';
 import type { Routine, Subject, Task } from '../electron/planner';
+import type { Taskbar } from './state/taskbar';
 // What the preload script exposes to the page (see electron/preload.ts).
 export type Range = {
   sessions: { id: number; started_at: number; ended_at: number | null; planned_min: number; camera_mode: number; focused_sec: number | null; ended_early: number | null; task_id: number | null }[];
@@ -28,6 +29,7 @@ type Bridge = {
   sessionEvent(id: number, type: string, at: number): Promise<void>;
   sessionFinish(id: number, at: number, early: boolean): Promise<void>;
   range(from: number, to: number): Promise<Range>;
+  sessionProgress(b: Taskbar): void; // the taskbar button's progress and the tray tooltip; null = nothing runs
   attention(title: string, body: string): void;
 
   getLogin(): Promise<boolean>;
@@ -45,6 +47,7 @@ type Bridge = {
 
   setBlocking(on: boolean): void;
   windowsToastsOff(): Promise<boolean>; // every app's Windows notifications are switched off already
+  openFeedback(): Promise<void>;         // opens the feedback form in the user's browser
   openDoNotDisturb(): Promise<void>;     // opens Windows' notification settings (Do not disturb is there)
   screenInfo(): Promise<{ code: string; port: number; lastSeen: number; serverError: string; browsers: { name: string; origin: string; added: number }[] } | null>;
   answerPair(allow: boolean): void;
@@ -61,7 +64,7 @@ type Bridge = {
   windowColors(c: { color: string; symbolColor: string }): void; // the title bar's colours (the theme)
   showMini(on: boolean): void;         // the mini timer window
   sendMiniState(s: MiniState): void;
-  miniAction(a: 'toggle' | 'open'): void;
+  miniAction(a: 'toggle' | 'open' | 'close'): void; // close: hide the mini timer, the session keeps running
   onMiniState(f: (s: MiniState) => void): () => void;
   onMiniAction(f: (a: 'toggle' | 'open') => void): () => void;
 
@@ -73,6 +76,7 @@ type Bridge = {
   reorderTasks(ids: number[]): Promise<void>;
   subjects(): Promise<Subject[]>;
   saveSubject(name: string, id?: number): Promise<string | null>; // the problem, or null when saved
+  setSubjectExam(id: number, date: string | null): Promise<void>;
   deleteSubject(id: number): Promise<void>;
   routines(): Promise<Routine[]>;
   saveRoutine(r: Omit<Routine, 'id'> & { id?: number }): Promise<string | null>; // the problem, or null when saved

@@ -8,7 +8,7 @@ export const STATUSES: Status[] = ['todo', 'doing', 'done'];
 export type Repeat = 'none' | 'daily' | 'weekdays' | 'weekly';
 export const REPEATS: Repeat[] = ['none', 'daily', 'weekdays', 'weekly'];
 export type Subtask = { title: string; done: boolean };
-export type Subject = { id: number; name: string; sort: number };
+export type Subject = { id: number; name: string; sort: number; exam: string | null }; // exam: "2027-02-14" or none
 export type Task = {
   id: number; subject_id: number | null; subject: string; // subject: its name ('' = none), read only
   title: string; notes: string; subtasks: Subtask[];

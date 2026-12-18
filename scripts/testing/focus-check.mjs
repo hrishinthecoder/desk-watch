@@ -24,7 +24,7 @@ const esc = async (holdMs) => {
 const clock = () => p.text('.focus .focus-clock');
 const secs = (t) => t ? t.split(':').reduce((a, x) => a * 60 + Number(x), 0) : NaN;
 const sessions = () => p.ev(`return (await window.deskwatch.range(0, Date.now() + 1)).sessions`);
-const MINI = `require('electron').BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Desk Watch timer')`;
+const MINI = `require('electron').BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('?mini'))`;
 const miniJs = (js) => main(`(async () => { const m = ${MINI}; return m ? await m.webContents.executeJavaScript(${JSON.stringify(js)}) : 'NO MINI'; })()`);
 
 // Record instead of going full screen (see the top of this file).
@@ -220,3 +220,4 @@ for (const theme of ['light', 'dark']) {
 await p.settings({ theme: 'light' });
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

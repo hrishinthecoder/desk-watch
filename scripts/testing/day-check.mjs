@@ -74,3 +74,4 @@ await shot(p, join(out, 'dark-todo-goal.png'));
 await p.settings({ theme: 'light' });
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

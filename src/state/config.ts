@@ -16,6 +16,7 @@ export type Config = {
   routineReminders: boolean; // a notification when a routine block starts (Stage E)
   quietSites: boolean;  // during a running session the browser extension blocks websites' notifications (owner, 2026-10-23)
   dndReminder: boolean; // at the start of a session, a bar that opens Windows' Do not disturb setting
+  eyeRestMin: number;  // "rest your eyes" after this many minutes at the screen, 0 = off (Stage I3; src/state/eyerest.ts)
   showDebug: boolean;    // the Debug tab (test clips, tuning); Settings → Advanced, off for new users
   setupDone: boolean;    // first-run setup finished or skipped (E2 Part 3)
   setupStep: string;     // the setup step to resume at after a restart ('' = not started)
@@ -127,6 +128,7 @@ export const DEFAULTS: Config = {
   routineReminders: true,
   quietSites: true,
   dndReminder: true,
+  eyeRestMin: 0,
   showDebug: false,
   setupDone: false,
   setupStep: '',

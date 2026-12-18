@@ -20,6 +20,8 @@ import { n, t as tr } from '../../electron/i18n'; // "t" is a task in this file
 import { Icon, StateIcon, type IconName } from './icons';
 import { ClockText } from './ClockText';
 import { BlockWarning } from './BlockWarning';
+import { EyeRestBar } from './EyeRestBar';
+import { QuickAdd, useSubjects } from './Todo';
 
 type View = 'full' | 'mini';
 type Break = { kind: 'short' | 'long'; endsAt: number; over: boolean };
@@ -129,7 +131,7 @@ export function useFocus(session: Session, settings: Settings, live: Live | null
   const mode: TimerMode = sessionOn || s.phase === 'done' ? s.opts.timer ?? 'countdown' : timerMode(settings.timerMode);
   const miniState = (): MiniState => {
     const paused = s.phase === 'break' && s.activity === 'PAUSED';
-    if (sessionOn) return { time: hms(clockMs(mode, s.focusedMs, s.goalMs) / 1000), label: s.alarm ? alarmText(s.alarm) : paused ? tr('Paused') : s.activity ? activityText(s.activity) : '', button: paused ? 'resume' : 'pause', alarm: !!s.alarm };
+    if (sessionOn) return { time: hms(clockMs(mode, s.focusedMs, s.goalMs) / 1000), label: s.alarm ? alarmText(s.alarm) : s.eyeRestMs ? tr('Rest your eyes') : paused ? tr('Paused') : s.activity ? activityText(s.activity) : '', button: paused ? 'resume' : 'pause', alarm: !!s.alarm };
     if (brk) return { time: hms(Math.max(0, brk.endsAt - Date.now()) / 1000), label: brk.over ? tr('Break is over') : brk.kind === 'long' ? tr('Long break') : tr('Break'), button: 'next', alarm: false };
     return { time: '--:--', label: finished ? tr('Done') : '', button: null, alarm: false };
   };
@@ -157,7 +159,8 @@ export type FocusState = ReturnType<typeof useFocus>;
 export function Focus({ f, session: s, settings, patch, tasks, reloadTasks, onFixCamera }: {
   f: FocusState; session: Session; settings: Settings; patch: (p: Partial<Settings>) => void; tasks: Task[]; reloadTasks: () => Promise<void>; onFixCamera: () => void;
 }) {
-  const [panel, setPanel] = useState<'timer' | 'sound' | 'background' | null>(null);
+  const [panel, setPanel] = useState<'timer' | 'sound' | 'background' | 'note' | null>(null);
+  const noteDraft = useRef(''); // a half-written note survives closing the panel and an alarm
   const [drawer, setDrawer] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [typed, setTyped] = useState('');
@@ -283,17 +286,19 @@ export function Focus({ f, session: s, settings, patch, tasks, reloadTasks, onFi
         <button className="focus-quiet focus-exit" onClick={leave}><Icon name="exit" size={16} />{tr('Exit')}</button>
       </div>
       <BlockWarning screen={s.screen} running={s.phase === 'running'} />
+      <EyeRestBar leftMs={s.eyeRestMs} onSkip={s.skipEyeRest} />
       <main className="focus-center">
         {body}
       </main>
       <span className="focus-hint" aria-live="polite">{holding ? tr('Keep holding Esc to leave…') : tr('Hold Esc to exit')}</span>
       <nav className="focus-bar" aria-label={tr('Focus mode options')}>
-        {([['timer', 'timer', tr('Timer')], ['sound', 'sound', tr('Sound')], ['background', 'background', tr('Background')]] as [typeof panel, IconName, string][]).map(([p, icon, label]) => (
+        {([['timer', 'timer', tr('Timer')], ['sound', 'sound', tr('Sound')], ['background', 'background', tr('Background')], ['note', 'note', tr('Note')]] as [typeof panel, IconName, string][]).map(([p, icon, label]) => (
           <button key={icon} aria-expanded={panel === p} onClick={() => { setPanel(panel === p ? null : p); setDrawer(false); }}><Icon name={icon} /><span>{label}</span></button>
         ))}
         <button aria-expanded={drawer} onClick={() => { setDrawer(!drawer); setPanel(null); }}><Icon name="tasks" /><span>{tr("Today's tasks")}</span></button>
       </nav>
       {panel && <div className="focus-pop" role="group" aria-label={panel}>
+        {panel === 'note' && <NotePanel draft={noteDraft} settings={settings} reload={reloadTasks} />}
         {panel === 'timer' && <TimerSettings settings={settings} patch={patch} running={f.sessionOn} />}
         {panel === 'sound' && <>
           <div className="focus-cards" role="radiogroup" aria-label={tr('Sound')}>
@@ -310,6 +315,18 @@ export function Focus({ f, session: s, settings, patch, tasks, reloadTasks, onFi
       {exiting && <ExitDialog settings={settings} typed={typed} setTyped={setTyped} onEnd={end} onMini={() => { setExiting(false); f.setView('mini'); }} onCancel={() => { setExiting(false); setTyped(''); }} />}
     </div>
   );
+}
+
+// Quick note (Stage I3): a thought you do not want to lose goes to the to-do list (today, like the Today list's own box;
+// "tomorrow", #subject and the other quick-add words work too), and you go on studying.
+function NotePanel({ draft, settings, reload }: { draft: React.RefObject<string>; settings: Settings; reload: () => Promise<void> }) {
+  const { subjects, reloadSubjects } = useSubjects();
+  const [saved, setSaved] = useState('');
+  return <>
+    <QuickAdd list="today" d={days(new Date(), settings.weekStart)} pomoMin={settings.pomoMin} subjects={subjects} reloadSubjects={reloadSubjects} reload={reload}
+              note={{ draft, onSaved: setSaved }} />
+    <small className="focus-note" role="status">{saved ? tr('Saved to your to-do list: {title}', { title: saved }) : tr('It goes to your to-do list, so you can go on studying.')}</small>
+  </>;
 }
 
 const Dots = ({ d }: { d: ReturnType<typeof dots> }) => (

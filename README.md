@@ -1,6 +1,6 @@
 # Desk Watch
 
-> **Beta (0.1.2-beta): still being tested.** Windows 10/11 only. Please report problems on the Issues page.
+> **Beta (0.1.3-beta): still being tested.** Windows 10/11 only. Tried it? [Tell me how it went (3 questions, 1 minute)](https://forms.gle/HahLMNuUL9vcB3sU9) or report problems on the [Issues page](https://github.com/hrishinthecoder/desk-watch/issues).
 
 A study-focus app. It watches your webcam while you study and rings an alarm when you pick up your phone, leave your
 desk, look away, or fall asleep. It also times your sessions, plans your tasks, and can block distracting sites and apps.
@@ -15,7 +15,7 @@ English and বাংলা. Free and open source (MIT).
 
 ## Install
 
-1. Download `Desk-Watch-Setup-0.1.2-beta.exe` from [Releases](../../releases).
+1. Download `Desk-Watch-Setup-0.1.3-beta.exe` from [Releases](../../releases).
 2. Windows SmartScreen warns you (the installer is not code-signed): click **More info** → **Run anyway**.
 3. Follow the short setup: camera, aim check, 30-second calibration.
 
@@ -28,7 +28,7 @@ English and বাংলা. Free and open source (MIT).
 - **Reports:** one plain sentence per session, History by day, task and subject.
 - **Blocker mode** (Chrome and Edge, with the included extension): blocks sites and apps during a session. It can
   block just the short videos (YouTube Shorts, Instagram Reels, Facebook Reels, Snapchat Spotlight) and leave the rest
-  of each site usable.
+  of each site usable; their menu items and feed rows are hidden during a session too.
 - **Quiet sessions:** website notifications in Chrome and Edge are blocked while a session runs, and a reminder opens
   Windows' Do not disturb.
 - **Data & privacy:** where your data is stored, what is stored, open the folder, export, weekly backups, restore,
@@ -47,7 +47,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Feedback
 
-Used Desk Watch for a session? [Answer 3 quick questions](https://forms.gle/HahLMNuUL9vcB3sU9). It takes a minute, needs no account, and tells me what to fix first. Found a bug? Open an [issue](https://github.com/hrishinthecoder/desk-watch/issues).
+Used Desk Watch for a session? [Answer 3 quick questions](https://forms.gle/HahLMNuUL9vcB3sU9) (also in the app: **Help → Send feedback**). It takes a minute, needs no account, and tells me what to fix first. Found a bug? Open an [issue](https://github.com/hrishinthecoder/desk-watch/issues).
 
 ## Build from source
 

@@ -33,9 +33,19 @@ export type Engine = {
   stop(): void; // ends the worker threads (when switching power level)
 };
 
+// The current camera picture. After the graphics were lost (see onGraphicsLost) the fast way can fail for as long as
+// the window is open, so then the picture is drawn without the graphics chip.
+async function grab(video: HTMLVideoElement): Promise<ImageBitmap> {
+  try { return await createImageBitmap(video); } catch {
+    const c = new OffscreenCanvas(video.videoWidth, video.videoHeight);
+    c.getContext('2d', { willReadFrequently: true })!.drawImage(video, 0, 0);
+    return c.transferToImageBitmap();
+  }
+}
+
 // One worker thread per model. Each check hands an idle worker the current camera frame
 // and reads the latest result from all of them, so a slow model never delays the others.
-function startWorker(base: string, task: Task, onError: (msg: string) => void, cropModel?: CropModel, detModel?: string) {
+function startWorker(base: string, task: Task, onError: (msg: string) => void, cropModel?: CropModel, detModel?: string, noGpu?: boolean) {
   const w = new Worker(new URL('./vision.worker.ts', import.meta.url), { type: 'module' });
   const s = { result: null as Result | null, ms: 0, seq: 0, busy: false };
   let isReady = false;
@@ -51,22 +61,24 @@ function startWorker(base: string, task: Task, onError: (msg: string) => void, c
     };
     w.onerror = (e) => { reject(new Error(e.message)); onError(t('The {model} model stopped: {error}', { model: task, error: e.message })); };
   });
-  w.postMessage({ base, task, cropModel, detModel } satisfies ToWorker);
+  w.postMessage({ base, task, cropModel, detModel, noGpu } satisfies ToWorker);
   const feed = (video: HTMLVideoElement, t: number, handPad: number) => {
     if (s.busy) return;
     s.busy = true;
-    createImageBitmap(video).then((bitmap) => w.postMessage({ bitmap, t, handPad } satisfies ToWorker, [bitmap]), () => { s.busy = false; });
+    grab(video).then((bitmap) => w.postMessage({ bitmap, t, handPad } satisfies ToWorker, [bitmap]), () => { s.busy = false; });
   };
   return { s, ready, feed, stop: () => w.terminate() };
 }
 
 // All files come from the app's own folder (public/ -> dist/). No CDN, no network.
 // level (low-power mode, src/state/power.ts): 'full', or the smaller phone model ('lighter', 'fewer').
-export async function createEngine(onError: (msg: string) => void, level: PowerLevel = 'full'): Promise<Engine> {
+// noGpu: the graphics were lost in this window. A detector put back on the graphics chip then often sees nothing, so it
+// runs on the processor, with the smaller model to keep it fast enough.
+export async function createEngine(onError: (msg: string) => void, level: PowerLevel = 'full', noGpu = false): Promise<Engine> {
   const started = performance.now();
   const base = new URL('./', location.href).href;
   const cropModel = (new URLSearchParams(location.search).get('crop') ?? 'lite0-cpu') as CropModel; // replay can compare
-  const det = startWorker(base, 'detector', onError, undefined, detectorModel(level));
+  const det = startWorker(base, 'detector', onError, undefined, detectorModel(noGpu && level === 'full' ? 'lighter' : level), noGpu);
   const face = startWorker(base, 'face', onError);
   const hands = startWorker(base, 'hands', onError, cropModel);
   const workers = [det, face, hands];
@@ -125,6 +137,18 @@ export const checkInput = (frame: Frame, t: number, s: Settings): CheckInput => 
   shapes: frame.shapes,
 });
 
+// Calls back when the graphics are lost: Windows reset the graphics chip, or the graphics process ended. The models
+// then keep "answering" but never see a phone again (2026-12-18), so they must be loaded again. A tiny WebGL canvas
+// tells us: it is lost together with the models' own graphics. Returns a function that stops watching.
+function onGraphicsLost(f: () => void) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const gl = canvas.getContext('webgl2'); // kept in the closure below, so it is not cleaned up while we watch
+  canvas.addEventListener('webglcontextlost', f);
+  return () => { canvas.removeEventListener('webglcontextlost', f); gl?.getExtension('WEBGL_lose_context')?.loseContext(); };
+}
+const GRAPHICS_BACK_MS = 1000; // wait for Windows to bring the graphics back
+
 // Runs the camera + checks at settings.checksPerSec. Lives at the top of the app so it
 // keeps running whichever screen is open, and while the window is hidden.
 export function useDetection(settings: Settings) {
@@ -143,13 +167,19 @@ export function useDetection(settings: Settings) {
   const [level, setLevel] = useState<PowerLevel>(startLevel(settings.powerMode));
   const [rates, setRates] = useState<Rates | null>(null);
   useEffect(() => { setLevel(startLevel(settings.powerMode)); setRates(null); }, [settings.powerMode]);
+  const [graphicsLost, setGraphicsLost] = useState(0); // times the graphics were lost; each one loads the models again
+  useEffect(() => {
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const stop = onGraphicsLost(() => { id = setTimeout(() => setGraphicsLost((n) => n + 1), GRAPHICS_BACK_MS); });
+    return () => { clearTimeout(id); stop(); };
+  }, [graphicsLost]);
   useEffect(() => {
     let stopped = false, made: Engine | null = null;
     setEngine(null);
-    createEngine(setError, level).then((e) => { if (stopped) e.stop(); else { made = e; setEngine(e); } },
+    createEngine(setError, level, graphicsLost > 0).then((e) => { if (stopped) e.stop(); else { made = e; setEngine(e); } },
       (e) => setError(t('Could not load the detection models: {error}', { error: String(e) })));
     return () => { stopped = true; made?.stop(); };
-  }, [level]);
+  }, [level, graphicsLost]);
   // Measure the real speed for 10 s, after a 10 s warm-up (models settling, and a busy computer just after
   // logging in to Windows would otherwise look slow).
   useEffect(() => {

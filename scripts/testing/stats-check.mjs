@@ -78,3 +78,4 @@ await shot(p, join(out, 'dark-history-by-task.png'));
 await p.settings({ theme: 'light' });
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

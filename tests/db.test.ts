@@ -288,7 +288,7 @@ describe('Stage D storage', () => {
     importAll(db, { app: 'desk-watch', schema: 4, tables: { tasks: [
       { id: 3, subject: 'English', title: 'Essay', due: null, priority: 2, est_min: 50, status: 'todo', created_at: 1 },
       { id: 5, subject: 'english', title: 'Poem', due: null, priority: 2, est_min: null, status: 'todo', created_at: 2 }] } });
-    expect(listSubjects(db)).toEqual([{ id: 1, name: 'English', sort: 1 }]);
+    expect(listSubjects(db)).toEqual([{ id: 1, name: 'English', sort: 1, exam: null }]);
     expect(listTasks(db).map((t) => [t.id, t.subject_id, t.est_min, t.sort])).toEqual([[3, 1, 50, 3], [5, 1, null, 5]]); // minutes, as before schema 5
   });
   it('E4: completing, Undo, repeats, order and subjects', () => {

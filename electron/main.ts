@@ -53,6 +53,7 @@ let screen: ReturnType<typeof createScreen> | null = null; // Blocker mode (Stag
 let screenMode = false; // the running session uses Blocker mode
 let focusFull = false; // Focus mode is full screen (E4): the window stays on top
 let mini: BrowserWindow | null = null; // the mini timer (Focus mode left during a session)
+let miniClosed = false; // × on the mini timer: hidden until Focus mode is left the next time
 
 function openDatabase() {
   db = store.openDb(dbFile);
@@ -148,8 +149,8 @@ app.whenReady().then(() => {
   win.on('closed', () => closeMini());
   // The mini timer hides while the main window is in use and comes back when you switch away (0.1.2).
   win.on('focus', () => { if (!win.isMinimized()) mini?.hide(); });
-  win.on('minimize', () => { if (mini && !mini.isDestroyed()) mini.showInactive(); });
-  win.on('blur', () => { if (mini && !mini.isDestroyed() && !mini.isFocused()) mini.showInactive(); });
+  win.on('minimize', () => { if (mini && !mini.isDestroyed() && !miniClosed) mini.showInactive(); });
+  win.on('blur', () => { if (mini && !mini.isDestroyed() && !miniClosed && !mini.isFocused()) mini.showInactive(); });
 
   if (!headless) {
     // Closing the window during a session hides it to the tray; the session keeps running.
@@ -215,7 +216,6 @@ ipcMain.handle('session:start', (_e, o: { startedAt: number; plannedMin: number;
   screenMode = !!o.screenMode;
   screen?.setState({ sessionId: activeSession, screenMode, blocking: screenMode, quiet: quietSites() });
   keepAwake ??= powerSaveBlocker.start('prevent-display-sleep'); // keeps the PC and screen awake during sessions
-  tray?.setToolTip(tr('Desk Watch: session running'));
   return activeSession;
 });
 ipcMain.handle('session:segment', (_e, id: number, activity: string, at: number) => {
@@ -231,7 +231,13 @@ ipcMain.handle('session:finish', (_e, id: number, at: number, early: boolean) =>
   store.finishSession(db, num(id), num(at), !!early);
   if (id === activeSession) { activeSession = null; screenMode = false; screen?.setState({ sessionId: null, screenMode: false, blocking: false, quiet: false }); }
   if (keepAwake !== null) { powerSaveBlocker.stop(keepAwake); keepAwake = null; }
-  tray?.setToolTip('Desk Watch');
+});
+// Time left on the taskbar button and in the tray icon's tooltip (src/state/taskbar.ts); null = nothing runs.
+ipcMain.on('session:progress', (_e, b: unknown) => {
+  if (!win || win.isDestroyed()) return;
+  const on = isObject(b) && typeof b.frac === 'number' && Number.isFinite(b.frac);
+  win.setProgressBar(on ? Math.min(1, Math.max(0, b.frac as number)) : -1, { mode: on && (b.mode === 'paused' || b.mode === 'error') ? b.mode : on ? 'normal' : 'none' });
+  tray?.setToolTip(on && typeof b.tip === 'string' ? b.tip.slice(0, 120) : 'Desk Watch');
 });
 // "Allow this browser?" A newly installed extension asks to connect; the answer comes from a
 // dialog in the Desk Watch window.
@@ -265,6 +271,8 @@ ipcMain.handle('windows:toasts-off', () => new Promise<boolean>((resolve) => {
     { windowsHide: true, timeout: 3000 }, (err, out) => resolve(!err && /ToastEnabled\s+REG_DWORD\s+0x0\b/.test(out)));
 }));
 ipcMain.handle('windows:open-dnd', () => shell.openExternal('ms-settings:notifications'));
+  // Help → Send feedback: the owner's form, in the user's own browser. A fixed address; Desk Watch itself sends nothing.
+  ipcMain.handle('feedback:open', () => shell.openExternal('https://forms.gle/HahLMNuUL9vcB3sU9'));
 ipcMain.handle('blocklist:get', () => store.getBlocklist(db));
 // Entries come from the page: each one is checked and cleaned before it is stored.
 ipcMain.handle('blocklist:set', (_e, entries: unknown) => {
@@ -341,7 +349,7 @@ ipcMain.on('focus:window', (_e, on: unknown) => {
 });
 // Mini timer: a small always-on-top box (time + pause/play; click the time to go back), draggable, at its last place.
 function miniBounds() {
-  const W = 236, H = 56;
+  const W = 268, H = 56;
   try {
     const p = JSON.parse(store.getMainValue(db, 'miniPos') ?? 'null') as { x: number; y: number } | null;
     if (p && displays.getAllDisplays().some((d) => p.x >= d.workArea.x && p.y >= d.workArea.y && p.x + W <= d.workArea.x + d.workArea.width && p.y + H <= d.workArea.y + d.workArea.height)) return { ...p, width: W, height: H };
@@ -355,6 +363,7 @@ function closeMini() { saveMiniPos(); mini?.destroy(); mini = null; }
 ipcMain.on('mini:show', (_e, on: unknown) => {
   if (on !== true) { closeMini(); return; }
   if (mini) return;
+  miniClosed = false;
   mini = new BrowserWindow({
     ...miniBounds(), frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, alwaysOnTop: true,
     skipTaskbar: true, show: false, title: 'Desk Watch timer', backgroundColor: '#000000',
@@ -363,7 +372,7 @@ ipcMain.on('mini:show', (_e, on: unknown) => {
   mini.setAlwaysOnTop(true, 'floating');
   mini.loadURL(devUrl ? devUrl + '?mini' : 'app://desk-watch/index.html?mini');
   // A minimised window can still report "focused" when nothing else takes focus (seen 2026-11-07): not in use.
-  mini.once('ready-to-show', () => { if (!win.isFocused() || win.isMinimized()) mini?.showInactive(); });
+  mini.once('ready-to-show', () => { if (!miniClosed && (!win.isFocused() || win.isMinimized())) mini?.showInactive(); });
   let saveId: ReturnType<typeof setTimeout> | undefined;
   mini.on('move', () => {
     clearTimeout(saveId);
@@ -374,6 +383,8 @@ ipcMain.on('mini:show', (_e, on: unknown) => {
 });
 ipcMain.on('mini:state', (_e, s: unknown) => { if (isObject(s)) mini?.webContents.send('mini:state', s); });
 ipcMain.on('mini:action', (_e, a: unknown) => {
+  // Only hidden, not destroyed: `attention` relies on `mini` to leave the window alone when an alarm rings.
+  if (a === 'close') { miniClosed = true; mini?.hide(); return; }
   if (a !== 'toggle' && a !== 'open') return;
   if (a === 'open') showWindow();
   win.webContents.send('mini:action', a);
@@ -514,6 +525,7 @@ ipcMain.handle('planner:reorder', (_e, ids: unknown) => {
 ipcMain.handle('planner:subjects', () => store.listSubjects(db));
 ipcMain.handle('planner:save-subject', (_e, name: unknown, id: unknown) =>
   store.saveSubject(db, typeof name === 'string' ? name : '', id === undefined || id === null ? undefined : num(id))); // the problem, or null
+ipcMain.handle('planner:subject-exam', (_e, id: unknown, date: unknown) => store.setSubjectExam(db, num(id), date === null ? null : dateArg(date)));
 ipcMain.handle('planner:delete-subject', (_e, id: unknown) => store.deleteSubject(db, num(id)));
 ipcMain.handle('planner:routines', () => store.listRoutines(db));
 ipcMain.handle('planner:save-routine', (_e, x: unknown) => store.saveRoutine(db, cleanRoutine(x))); // the problem, or null

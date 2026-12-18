@@ -29,7 +29,7 @@ VIDEO="${2%/}.y4m"
 DESKWATCH_PORT=47616 nohup npx electron . --user-data-dir="$2" --remote-debugging-address=127.0.0.1 --remote-debugging-port=9333 \
   --inspect=9334 --use-fake-device-for-media-stream --use-fake-ui-for-media-stream \
   "--use-file-for-fake-video-capture=$(cygpath -w "$VIDEO")" > "${2%/}.log" 2>&1 &
-for _ in $(seq 1 40); do
+for _ in $(seq 1 120); do # up to ~2 minutes: with little free memory 40 s was too short (2026-12-18)
   if node -e "fetch('http://127.0.0.1:9333/json').then(() => process.exit(0), () => process.exit(1))" 2>/dev/null; then
     sleep 5
     # Second check: ask the running copy where its data really is; stop it at once if that is not the given folder.

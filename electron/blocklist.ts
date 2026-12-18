@@ -97,6 +97,17 @@ export const QUICK_ADD: { name: string; sites: string[] }[] = [
   { name: 'Netflix', sites: ['netflix.com'] },
 ];
 
+// Stage I1: parts of a page the extension hides while blocking is on (the selectors are in extension/hide-rules.json).
+// A key is sent when its address is blocked, so a card, a typed entry or the whole site all count; a productive entry
+// that wins (blocklist rules above) keeps it visible.
+export const HIDE_PARTS: { key: string; url: string }[] = [
+  { key: 'instagram-reels', url: 'https://instagram.com/reels' },
+  { key: 'facebook-reels', url: 'https://facebook.com/reels' },
+  { key: 'youtube-shorts', url: 'https://youtube.com/shorts' },
+  { key: 'snapchat-spotlight', url: 'https://snapchat.com/spotlight' },
+];
+export const hideList = (entries: Entry[]) => HIDE_PARTS.filter((h) => listForSite(entries, h.url) === 'blocked').map((h) => h.key);
+
 const isBlockedSite = (entries: Entry[], pattern: string) =>
   entries.some((e) => e.list === 'blocked' && e.kind === 'site' && e.pattern === pattern);
 export const quickOn = (entries: Entry[], card: { sites: string[] }) => card.sites.every((p) => isBlockedSite(entries, p));

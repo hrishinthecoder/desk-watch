@@ -14,11 +14,16 @@ export async function page() {
   };
   await connect();
   // Never drive a copy that is using the owner's real data (CLAUDE.md, incident of 2026-10-15).
-  const where = await new Promise((r, no) => {
-    setTimeout(() => no(new Error('TEST COPY DID NOT ANSWER (data folder check, 15 s)')), 15_000).unref();
-    const i = 999999; pending.set(i, (d) => r(d.result?.result?.value));
+  // While the window is still loading there is no answer yet: ask again for up to 30 s, and never go on without one
+  // (2026-12-18: "undefined" passed this check, and seed.mjs then failed on the half-loaded page).
+  const ask = () => new Promise((r, no) => {
+    const timer = setTimeout(() => no(new Error('TEST COPY DID NOT ANSWER (data folder check, 15 s)')), 15_000);
+    const i = 999999; pending.set(i, (d) => { clearTimeout(timer); r(d.result?.result?.value); });
     ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: 'window.deskwatch.dataPath()', awaitPromise: true, returnByValue: true } }));
   });
+  let where;
+  for (let k = 0; k < 60 && typeof where !== 'string'; k++) { if (k) await sleep(500); where = await ask(); }
+  if (typeof where !== 'string') { ws.close(); throw new Error('REFUSED: this copy does not say where its data is (30 s)'); }
   if (/[\\/]AppData[\\/]Roaming[\\/]Desk Watch[\\/]/i.test(String(where))) { ws.close(); throw new Error(`REFUSED: this copy uses the real data (${where})`); }
   // Every request has a time limit (2026-10-21: test copies froze 3 times during seeding and the scripts waited for
   // ever). A frozen copy now fails fast with a clear message; set CDP_TIMEOUT_MS for a longer limit.

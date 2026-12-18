@@ -77,3 +77,4 @@ await main(`(() => { const w = require('electron').BrowserWindow.getAllWindows()
 await sleep(1200);
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

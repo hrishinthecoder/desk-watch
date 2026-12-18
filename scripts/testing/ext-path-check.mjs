@@ -21,3 +21,4 @@ for (const [lang, tab, folder, code] of [['en', 'Settings', /Open extension fold
 await p.settings({ language: 'en' });
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

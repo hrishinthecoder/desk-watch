@@ -47,3 +47,4 @@ ok('Bangla: the info card tells about the beeps', bn.includes('নরম বি�
 await p.settings({ language: 'en' });
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

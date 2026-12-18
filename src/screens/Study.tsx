@@ -8,6 +8,8 @@ import { Calibrate } from './Calibrate';
 import { BlockLists, ExtensionStatus } from './ScreenMode';
 import { bridge } from '../bridge';
 import { usePlanner } from './Planner';
+import { useSubjects } from './Todo';
+import { examLine, nextExam } from '../state/todo';
 import { dateKey, dueToday, hhmm, nextToday, type Routine, type Task } from '../../electron/planner';
 import { cameraGate, CHECK_LIMIT_MS } from '../state/setup';
 import type { SessionOpts } from '../session/useSession';
@@ -321,12 +323,14 @@ function NextLine({ tasks, routines, onPlanner }: { tasks: Task[]; routines: Rou
   const now = new Date();
   const next = nextToday(routines, now);
   const due = dueToday(tasks, dateKey(now));
-  if (!next && !due) return null;
+  const exam = nextExam(useSubjects().subjects, dateKey(now));
+  if (!next && !due && !exam) return null;
   const name = next ? tasks.find((x) => x.id === next.task_id)?.title ?? t('study block') : '';
   return (
     <button className="panel-card next-line" onClick={onPlanner}>
       {next ? <span className="value">{t('Next: {time} {name}', { time: hhmm(next.start_min), name })}</span> : <span className="value">{t('No more blocks today')}</span>}
       {due ? <span className="label">{t(plural(due, '{n} task due today', '{n} tasks due today'), { n: due })}</span> : null}
+      {exam && <span className="label">{exam.name}: {examLine(exam.exam, dateKey(now))}</span>}
     </button>
   );
 }

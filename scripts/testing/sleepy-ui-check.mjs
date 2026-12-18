@@ -30,3 +30,4 @@ ok('Bangla: "ঘুমের অ্যালার্ম" with the times in Bang
 await p.settings({ language: 'en' });
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

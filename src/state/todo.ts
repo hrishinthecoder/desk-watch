@@ -62,6 +62,15 @@ export function progressOf(focusedSec: number, estMin: number | null) {
   return { text: t('{done} of {est} min', { done, est: estMin }) + (over ? ` · ${t('+{over} min over', { over })}` : ''), over, frac: Math.min(1, done / estMin) };
 }
 
+// A subject's exam date (Stage I3) in words; null when there is none or it has passed.
+export function examLine(exam: string | null, today: string): string | null {
+  if (!exam || exam < today) return null;
+  const left = Math.round((keyDate(exam).getTime() - keyDate(today).getTime()) / 86_400_000); // round: clock changes
+  return left === 0 ? t('Exam today') : left === 1 ? t('Exam tomorrow') : t('Exam in {n} days', { n: left });
+}
+export const nextExam = (subjects: Subject[], today: string): Subject | null =>
+  subjects.filter((s) => s.exam && s.exam >= today).sort((a, b) => a.exam!.localeCompare(b.exam!))[0] ?? null;
+
 // Search (Ctrl+K): every word must appear in the title, the notes or a subtask.
 export function search(tasks: Task[], q: string): Task[] {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);

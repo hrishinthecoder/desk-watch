@@ -2,7 +2,7 @@
 
 The short version is the [README](../README.md).
 
-> **Beta: still being tested.** Version 0.1.2-beta. Expect some rough edges; please report problems on the Issues page.
+> **Beta: still being tested.** Version 0.1.3-beta. Expect some rough edges; please report problems with Help → Send feedback in the app, or on the Issues page.
 
 A study-focus app for Windows. It watches your webcam while you study and rings an alarm when you pick up your
 phone, leave your desk or look away for too long. It also times your study sessions, plans your tasks and routines,
@@ -25,13 +25,13 @@ English and বাংলা (Bangla). Free and open source (MIT).
 
 Dark theme: [Study screen](screenshots/dark-study.png). The screenshots use made-up data.
 
-> Status: beta (0.1.2-beta). Windows only for now.
+> Status: beta (0.1.3-beta). Windows only for now.
 
 ---
 
 ## Download and install
 
-1. Download `Desk-Watch-Setup-0.1.2-beta.exe` from the [Releases](https://github.com/hrishinthecoder/desk-watch/releases) page.
+1. Download `Desk-Watch-Setup-0.1.3-beta.exe` from the [Releases](https://github.com/hrishinthecoder/desk-watch/releases) page.
 2. Open it. **Windows SmartScreen will warn you** ("Windows protected your PC"), because the installer is not
    code-signed (signing costs money every year, and this is a free project). To continue:
    1. click **More info**;
@@ -98,6 +98,7 @@ delete it (or use Settings → Your data → Delete everything first).
     (start, end, subject or task, Camera/Blocker mode, an optional block set); "Copy this day to…"; changes apply from
     today (past days keep their plan); skip or move one day without changing the routine;
     click a block (or its reminder notification) and the Study tab is filled in; you press Start;
+  - an exam date per subject (click the subject): "Exam in 12 days" there and in the list; the Study tab shows the next exam;
   - link a session to a task: each task shows how long you studied for it, and after the session
     Desk Watch asks "Mark this task as done?";
   - when a block starts, Desk Watch comes to the front, plays a short sound and shows a reminder bar
@@ -112,7 +113,12 @@ delete it (or use Settings → Your data → Delete everything first).
   - background noise (white, pink, brown; made on your computer, no sound files), and Black / Dark grey / Deep green /
     Deep blue backgrounds;
   - today's tasks slide in from the right: tick one, or switch task (each task keeps its own minutes);
+  - **Note:** write down a thought and go on; it lands in your to-do list ("tomorrow" and #subject work too);
   - hold Esc 2 seconds or click Exit to leave; "Keep going in a small window" shows a small always-on-top timer.
+- **Time left at a glance:** the taskbar button fills up during a session, and the tray icon's tooltip says how many
+  minutes are left.
+- **Eye-rest reminder** (off by default, Settings → Sessions): after 20 minutes at the screen, a calm bar asks you to look
+  at something far away for 20 seconds. No alarm, and looking away then does not ring one either.
 - **Languages:** English and বাংলা (Settings → App → Language, or the first setup step). Bangla mode uses Bangla
   digits, dates and weekday names; the tray menu and notifications follow too. The Debug tab stays in English.
 - **Workstations.** Calibrate once per desk or place, and Desk Watch remembers it.
@@ -133,6 +139,7 @@ delete it (or use Settings → Your data → Delete everything first).
 
 - Video is processed live, in memory, on your computer, and then thrown away.
 - Nothing is uploaded. The app blocks all internet access for itself, apart from your own computer.
+- **Help → Send feedback** opens a Google Form in your browser. Only what you type there is sent, by you; please leave private details out.
 - The detection models are included in the app, so no models are downloaded while it runs.
 - Blocker mode reads only the **name** of the program in front (for example "chrome.exe"). It never reads
   window titles, and never takes screenshots or records the screen.
@@ -174,7 +181,7 @@ running it again never changes your sessions, tasks, block sets or saved places.
    4. Desk Watch asks **"Connect Chrome?"**. Click **Allow**.
 2. On the Study tab, tick **Blocker mode**. Your lists appear right there:
    - pick a **block set** (My list, Exam mode, Light mode, or your own);
-   - tap the quick-add cards (Instagram, Facebook, TikTok, YouTube Shorts, Instagram Reels, Facebook Reels, Snapchat Spotlight, X, Reddit, Netflix; the Shorts, Reels and Spotlight cards block only the short videos and leave the rest of the site open) to block or unblock them;
+   - tap the quick-add cards (Instagram, Facebook, TikTok, YouTube Shorts, Instagram Reels, Facebook Reels, Snapchat Spotlight, X, Reddit, Netflix; the Shorts, Reels and Spotlight cards block only the short videos and leave the rest of the site open; during a session the extension also hides their menu items and feed rows, listed in `extension/hide-rules.json`) to block or unblock them;
    - type any site or app in the **Add site or app** box; × removes one.
 3. Press Start.
 

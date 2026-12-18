@@ -159,7 +159,11 @@ ok('Board: moving a card to Done completes it (completion time set)', poem.statu
 // Empty list
 await p.click('List', '[aria-label="View"] button');
 await p.click('+ Subject', 'button');
-await type('Geography'); await key('Enter'); await sleep(400);
+// Waits for the real thing, not a fixed time: on a busy computer 0.4 s was too short (2026-11-07, 2026-12-19).
+const until = async (js) => { for (let i = 0; i < 25 && !(await p.ev('return ' + js)); i++) await sleep(200); };
+await until(`document.activeElement?.getAttribute('aria-label') === 'New subject'`);
+await type('Geography'); await key('Enter');
+await until(`[...document.querySelectorAll('.list-item')].some((b) => b.textContent.includes('Geography'))`);
 await list('Geography');
 ok('an empty list says so', (await p.text('.todo-main .empty h3')) === 'No open tasks here', await p.text('.todo-main .empty h3'));
 
@@ -179,3 +183,4 @@ await shot(p, join(out, 'dark-todo-empty.png'));
 await p.settings({ theme: 'light' });
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

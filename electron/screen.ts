@@ -7,7 +7,7 @@ import { randomInt, timingSafeEqual } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { isBrowser, listForApp, listForSite, siteOf, type Entry } from './blocklist.js';
+import { hideList, isBrowser, listForApp, listForSite, siteOf, type Entry } from './blocklist.js';
 import * as store from './db.js';
 import { app } from 'electron';
 
@@ -189,7 +189,8 @@ export function createScreen(opts: {
       visits.push({ host: site.host, at: now });
       tick();
     } else if (!block && shown?.mode === 'alarm' && !isBlockPage(url)) { shown = null; tick(); } // left the blocked site
-    return { block, active: state.blocking, quiet: state.quiet };
+    // hide: Reels / Shorts parts the extension hides inside pages (Stage I1); none outside a running session.
+    return { block, active: state.blocking, quiet: state.quiet, hide: state.blocking ? hideList(list) : [] };
   }
 
   const readBody = (req: IncomingMessage) => new Promise<string>((resolve, reject) => {

@@ -4,6 +4,7 @@
 // last connection status are stored.
 // Website notifications: while Desk Watch says "quiet" (a running session), every site's notifications are blocked
 // with Chrome's own site setting; they come back when the session ends, pauses, or Desk Watch cannot be reached.
+// Reels / Shorts: hidden inside Instagram, Facebook, YouTube and Snapchat pages the same way (setHide below, content.js).
 const APP = 'http://127.0.0.1:47615';
 
 const browserName = () => {
@@ -22,6 +23,32 @@ async function setQuiet(quiet) {
   if (quiet) await chrome.contentSettings.notifications.set({ primaryPattern: '<all_urls>', setting: 'block' });
   else await chrome.contentSettings.notifications.clear({});
   await chrome.storage.local.set({ quiet });
+}
+
+// Reels / Shorts inside pages (Stage I1): Desk Watch names the parts to hide (`hide`); the CSS for each site is built
+// here from hide-rules.json and kept in session storage, where content.js on those sites reads it. Session storage holds
+// only this CSS (content scripts never see the connection key in local storage), and is empty after a browser restart.
+chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' });
+let rules = null;
+function hideCss(all, keys) {
+  const byHost = {};
+  for (const k of keys) {
+    const r = all[k];
+    if (!r || !Array.isArray(r.hosts) || !Array.isArray(r.selectors)) continue;
+    // One rule per selector: a selector a browser does not understand drops only itself.
+    const css = r.selectors.map((s) => `${s} { display: none !important; }`).join('\n');
+    for (const h of r.hosts) byHost[h] = byHost[h] ? `${byHost[h]}\n${css}` : css;
+  }
+  return byHost;
+}
+async function setHide(hide) {
+  const keys = Array.isArray(hide) ? hide.filter((k) => typeof k === 'string').sort() : [];
+  const { hideKeys = [] } = await chrome.storage.session.get('hideKeys');
+  if (keys.join() === hideKeys.join()) return;
+  if (keys.length && !rules) {
+    try { rules = await (await fetch(chrome.runtime.getURL('hide-rules.json'))).json(); } catch { return; } // a broken file hides nothing
+  }
+  await chrome.storage.session.set({ hideKeys: keys, hideCss: keys.length ? hideCss(rules, keys) : {} });
 }
 
 // Asks Desk Watch to connect; you click Allow there. `manual`: you pressed Connect in the options.
@@ -62,19 +89,20 @@ async function report(tab) {
     if (r.status === 403) {
       // Disconnected in Desk Watch (or the code changed): stop until you click Connect.
       await chrome.storage.local.set({ key: '', declined: true });
-      await setQuiet(false);
+      await setQuiet(false); await setHide([]);
       return setStatus('Disconnected from Desk Watch. Click Connect to connect again.');
     }
-    if (!r.ok) { await setQuiet(false); return setStatus(`Desk Watch answered with an error (${r.status}).`); }
+    if (!r.ok) { await setQuiet(false); await setHide([]); return setStatus(`Desk Watch answered with an error (${r.status}).`); }
     const res = await r.json();
     await chrome.storage.local.set({ status: 'Connected to Desk Watch.', seen: Date.now() });
     await setQuiet(res.quiet === true);
+    await setHide(res.hide);
     if (res.block) {
       const site = new URL(tab.url).hostname.replace(/^www\./, '');
       await chrome.tabs.update(tab.id, { url: chrome.runtime.getURL('blocked.html') + '?site=' + encodeURIComponent(site) });
     }
   } catch {
-    await setQuiet(false);
+    await setQuiet(false); await setHide([]);
     await setStatus('Desk Watch is not running (or not reachable on this computer).');
   }
 }
@@ -82,7 +110,7 @@ async function report(tab) {
 const activeTab = async (query) => (await chrome.tabs.query({ active: true, ...query }))[0];
 
 // A fresh install or update starts with notifications as you set them.
-chrome.runtime.onInstalled.addListener(async () => { await chrome.contentSettings.notifications.clear({}); await chrome.storage.local.set({ quiet: false }); pair(); });
+chrome.runtime.onInstalled.addListener(async () => { await chrome.contentSettings.notifications.clear({}); await chrome.storage.local.set({ quiet: false }); await setHide([]); pair(); });
 chrome.runtime.onStartup.addListener(() => pair());
 chrome.tabs.onActivated.addListener(async ({ tabId }) => report(await chrome.tabs.get(tabId)));
 chrome.tabs.onUpdated.addListener((_id, info, tab) => { if (info.url) report(tab); });

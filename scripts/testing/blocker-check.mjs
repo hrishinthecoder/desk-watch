@@ -128,3 +128,4 @@ await p.click('End', 'button');
 await main('delete globalThis.__testForeground; 1');
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

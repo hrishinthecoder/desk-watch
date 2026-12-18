@@ -41,3 +41,4 @@ console.log(out.split('\n').filter((l) => /EMPTY DESK|nobody seen|^empty_desk|KE
 ok('replay: an EMPTY DESK line with "nobody seen" and the highest person score', /kept aside .*nobody seen \d+%\s+highest person score \d\.\d\d/.test(line), line);
 ok('replay: the test camera shows nobody, so nobody seen is 100%', /nobody seen 100%/.test(line), line);
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

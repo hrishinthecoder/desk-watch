@@ -60,3 +60,4 @@ await shot(p, join(out, 'dark-performance.png'));
 await p.click('Light', '[aria-label="Theme"] button');
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

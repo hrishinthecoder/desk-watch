@@ -8,6 +8,7 @@ const P = {
   sound: <><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11" /></>,
   background: <><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M3 15l6-4.5 6 4.5 3-2.2 3 2.2" /></>,
   tasks: <><path d="M3 6l2 2 3-3M3 15l2 2 3-3M11 7h10M11 16h10" /></>,
+  note: <path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5" />,
   exit: <path d="M6 6l12 12M18 6L6 18" />,
   close: <path d="M7 7l10 10M17 7L7 17" />,
   chevron: <path d="M7 10l5 5 5-5" />,

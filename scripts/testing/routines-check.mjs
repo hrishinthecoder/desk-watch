@@ -120,3 +120,4 @@ await openWeek();
 await shot(p, join(out, 'light-week.png'));
 p.close();
 console.log(fails ? `${fails} FAILED` : 'all passed');
+process.exit(fails ? 1 : 0);

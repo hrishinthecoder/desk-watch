@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Desk Watch blocker",
-  "version": "1.1.0",
-  "description": "Tells the Desk Watch app on this computer which site is open, so it can block distracting sites (and website notifications) during study sessions. Talks only to this computer.",
+  "version": "1.2.0",
+  "description": "Tells the Desk Watch app on this computer which site is open, so it can block distracting sites, hide Reels and Shorts, and block website notifications during study sessions. Talks only to this computer.",
   "permissions": [
     "tabs",
     "storage",
@@ -15,6 +15,13 @@
   "background": {
     "service_worker": "background.js"
   },
+  "content_scripts": [
+    {
+      "matches": ["*://*.instagram.com/*", "*://*.facebook.com/*", "*://*.youtube.com/*", "*://*.snapchat.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true

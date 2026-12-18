@@ -37,8 +37,17 @@ bash scripts/testing/test-copy.sh start <empty scratch folder>
 ```
 
 The scripts in [scripts/testing/](scripts/testing/) then drive it (for example `node scripts/testing/todo-check.mjs <folder>`),
-and `bash scripts/testing/run-all.sh <folder>` runs all of them. Stop the copy with
-`bash scripts/testing/test-copy.sh stop`. The app refuses to start when test flags come without a separate data folder.
+and `npm run checks` runs all of them from any shell (needs Git for Windows; `npm run checks -- hide focus` runs only
+those two). Stop the copy with `bash scripts/testing/test-copy.sh stop`. The app refuses to start when test flags come
+without a separate data folder.
+
+The fake camera shows nobody. To check what happens after a detection (does the phone alarm come, also in Focus mode?),
+`scripts/testing/pretend.mjs` gives the test copy made-up model results ("phone", "asleep", "away"). It is outside the app
+and says nothing about detection accuracy: that needs real clips and `npm run replay`.
+
+To try the browser extension against a test copy, `node scripts/testing/extension-copy.mjs <new folder>` makes a copy of
+it that uses the test port; load that one in a separate browser profile. When a site changes and a Reel or Short shows
+again, `npx electron scripts/testing/hide-live.cjs` tries the hiding rules on the live public pages.
 
 ## Training the phone model on your own clips
 
